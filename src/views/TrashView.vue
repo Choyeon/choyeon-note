@@ -50,7 +50,7 @@
     <div
       v-if="systemTrashState.seen"
       class="px-6 py-2.5 flex items-start gap-2 border-b text-[12px] leading-5"
-      :style="{ borderColor: 'var(--color-border-light)', background: 'var(--color-primary-surface)', color: 'var(--color-text-secondary)' }"
+      :style="{ borderColor: 'var(--color-border-light)', background: 'var(--content-bg)', color: 'var(--color-text-primary)' }"
       data-testid="system-trash-banner"
     >
       <Info class="w-4 h-4 flex-shrink-0 mt-0.5" :style="{ color: 'var(--color-primary)' }" />
@@ -68,7 +68,7 @@
     <div
       v-else
       class="px-6 py-2 text-[12px] border-b"
-      :style="{ borderColor: 'var(--color-border-light)', color: 'var(--color-text-tertiary)' }"
+      :style="{ borderColor: 'var(--color-border-light)', background: 'var(--content-bg)', color: 'var(--color-text-primary)' }"
       data-testid="system-trash-hint"
     >
       删除时若系统回收站可用，条目会直接进入<b>系统回收站</b>，不会出现在下面这个列表里 —— 那种情况请到系统回收站找回。

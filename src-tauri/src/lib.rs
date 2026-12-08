@@ -4,6 +4,7 @@
 //! `window.electronAPI`, so the bridge in `src/utils/tauriBridge.js` exposes that
 //! exact surface on top of the commands registered here.
 
+pub mod api_server;
 pub mod commands;
 pub mod fs_commands;
 pub mod logging;
@@ -66,6 +67,10 @@ pub fn invoke_handler() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Sen
         logging::log_export,
         logging::log_clear,
         logging::log_set_level,
+        api_server::api_get_config,
+        api_server::api_set_enabled,
+        api_server::api_set_port,
+        api_server::api_regenerate_key,
     ]
 }
 
@@ -84,6 +89,11 @@ pub fn run() {
 pub fn setup(app: &mut tauri::App<tauri::Wry>) -> Result<(), Box<dyn std::error::Error>> {
     commands::init_state(app)?;
     commands::init_logging(app);
+
+    // 本地 API 按上次的开关自启；端口被占用等情况只记日志，不影响窗口。
+    if let Some(state) = commands::shared_state() {
+        api_server::autostart(&state);
+    }
 
     if let Some(window) = app.get_webview_window("main") {
         // Electron showed the window only after the first frame and had a 3s

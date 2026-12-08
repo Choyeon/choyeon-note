@@ -17,6 +17,7 @@ pub fn init_state(app: &mut tauri::App<Wry>) -> Result<(), Box<dyn std::error::E
     let user_data = crate::state::electron_user_data(app);
     let state = Arc::new(AppState::new(handle, user_data));
     state.load_settings();
+    state.load_api_config();
     app.manage(state.clone());
     let _ = SHARED_STATE.set(state);
     Ok(())

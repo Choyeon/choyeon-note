@@ -425,6 +425,8 @@
           </div>
         </div>
 
+        <SettingsApiAccess />
+
         <SettingsShortcuts />
 
         <div class="mb-8">
@@ -759,6 +761,7 @@ import { codeThemes } from '@/utils/markdown'
 // 「字典」与「快捷键」两块各自成组件，模板/样式/交互与拆出去之前完全一致
 import SettingsDictionary from '@/views/settings/SettingsDictionary.vue'
 import SettingsShortcuts from '@/views/settings/SettingsShortcuts.vue'
+import SettingsApiAccess from '@/views/settings/SettingsApiAccess.vue'
 import SettingsLogs from '@/views/settings/SettingsLogs.vue'
 import { 
   ArrowLeft, SunMoon, Palette, Type, Layers, 

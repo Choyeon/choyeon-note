@@ -294,6 +294,19 @@ choyeon-note/
 - **界面与编辑器配置**：保存在渲染进程 `localStorage`，键统一使用 `choyeon-` 前缀；集中定义的配置键见 `src/constants/storage.js`，当前笔记、最近访问与最近搜索等状态也沿用该前缀。
 - **应用数据**：Tauri 复用旧版 Electron 的 `userData` 目录，当前工作空间写入 `userData/settings.json`，工作空间列表写入 `userData/workspaces.json`，拼写忽略词和自定义词典写入 `userData/spell-data.json`，升级后原有配置不丢失。
 - **密码本**：桌面环境下按工作空间写入 `userData/vaults/<workspaceId>.json`，不会混入笔记目录；敏感值使用操作系统凭据库加密（Windows DPAPI）。纯浏览器预览环境仅使用 `choyeon-kv-vault` 作为后备存储。
+- **本地 API**：API 开关、端口与 Key 写入 `userData/api.json`，默认关闭。
+
+---
+
+## 本地 API
+
+桌面版可以在「设置 → API 接入」里开启一个只监听 `127.0.0.1` 的 HTTP 接口，用 API Key 鉴权，供脚本创建、读取、覆盖、追加、删除笔记（删除进回收站）。
+
+```bash
+curl -H "Authorization: Bearer $CHOYEON_API_KEY" "http://127.0.0.1:47821/api/notes"
+```
+
+完整接口、示例与错误码见 [docs/local-api.md](docs/local-api.md)。
 
 ---
 

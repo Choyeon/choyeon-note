@@ -14,6 +14,8 @@ use std::{
 use notify::RecommendedWatcher;
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
+use crate::api_server::{ApiConfig, ApiRuntime};
+
 pub const NOTE_EXTENSIONS: [&str; 3] = ["md", "markdown", "txt"];
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -47,6 +49,15 @@ pub struct FlushState {
     pub generation: AtomicU64,
 }
 
+/// 本地 HTTP API 的配置与监听句柄。
+///
+/// 配置单独持锁、每个请求都重新读：重置 Key 或改端口不需要重启进程，
+/// 也不会出现「服务线程拿着旧 Key 校验」的窗口期。
+pub struct ApiState {
+    pub config: Mutex<ApiConfig>,
+    pub server: Mutex<Option<ApiRuntime>>,
+}
+
 pub struct AppState {
     pub user_data: PathBuf,
     pub app_handle: Mutex<Option<AppHandle<Wry>>>,
@@ -56,6 +67,7 @@ pub struct AppState {
     pub log: LogState,
     pub watch: WatchState,
     pub flush: FlushState,
+    pub api: ApiState,
     pub update_in_flight: AtomicBool,
 }
 
@@ -88,12 +100,19 @@ impl AppState {
                 waiting: AtomicBool::new(false),
                 generation: AtomicU64::new(0),
             },
+            api: ApiState {
+                config: Mutex::new(ApiConfig::default()),
+                server: Mutex::new(None),
+            },
             update_in_flight: AtomicBool::new(false),
         }
     }
 
     pub fn settings_file(&self) -> PathBuf {
         self.user_data.join("settings.json")
+    }
+    pub fn api_file(&self) -> PathBuf {
+        self.user_data.join("api.json")
     }
     pub fn spell_file(&self) -> PathBuf {
         self.user_data.join("spell-data.json")
@@ -166,6 +185,14 @@ impl AppState {
         }
     }
 
+    /// 读取 API 配置。必须在 notes path 载入之后调用：默认端口/开关不受影响，
+    /// 但服务自启需要已经知道笔记目录在哪。
+    pub fn load_api_config(&self) {
+        if let Ok(mut config) = self.api.config.lock() {
+            *config = ApiConfig::load(self);
+        }
+    }
+
     pub fn save_settings(&self) {
         let notes_path = self
             .notes_path
@@ -231,6 +258,10 @@ mod tests {
             flush: FlushState {
                 waiting: AtomicBool::new(false),
                 generation: AtomicU64::new(0),
+            },
+            api: ApiState {
+                config: Mutex::new(ApiConfig::default()),
+                server: Mutex::new(None),
             },
             update_in_flight: AtomicBool::new(false),
         }

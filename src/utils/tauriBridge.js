@@ -139,6 +139,14 @@ if (internals && typeof internals.invoke === 'function') {
     logSetLevel: (level) => call('log_set_level', { level }),
     onLogCleared: (callback) => subscribe('log:cleared', callback),
 
+    // ===== 本地 API =====
+    // 只暴露"管理配置"这几个动作；笔记读写走 HTTP（curl / 脚本），
+    // 不在这里加 invoke 通道，避免两套写入语义各写一半。
+    apiGetConfig: () => call('api_get_config'),
+    apiSetEnabled: (enabled) => call('api_set_enabled', { enabled }),
+    apiSetPort: (port) => call('api_set_port', { port }),
+    apiRegenerateKey: () => call('api_regenerate_key'),
+
     // ===== 菜单事件 =====
     onMenuAction: (callback) => {
       const unsubscribes = menuEvents.map((event) =>

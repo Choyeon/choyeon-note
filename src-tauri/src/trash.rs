@@ -230,7 +230,7 @@ fn build_trash_entry(
     }))
 }
 
-fn move_to_library_trash(state: &AppState, safe_path: &Path) -> Value {
+pub(crate) fn move_to_library_trash(state: &AppState, safe_path: &Path) -> Value {
     let trash_root = match trash_root_path(state) {
         Ok(p) => p,
         Err(e) => {

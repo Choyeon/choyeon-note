@@ -121,7 +121,16 @@
         class="flex-1 min-w-0 overflow-y-auto cho-scrollbar acrylic-content reading-solid"
         @click="onPreviewClick"
       >
-        <div class="max-w-[780px] mx-auto py-10 px-8 pb-32">
+        <!-- 边距与编辑器对齐：编辑器的正文列在扣除折叠槽（--editor-gutter-width）后才居中，
+             阅读视图把同样的偏移补进左侧 padding、并把 max-width 放大同样的宽度，
+             两种模式的正文字列就会落在同一条竖线上。 -->
+        <div
+          class="mx-auto py-10 pr-8"
+          :style="{
+            maxWidth: 'calc(780px + var(--editor-gutter-width))',
+            paddingLeft: 'calc(2rem + var(--editor-gutter-width))'
+          }"
+        >
           <div v-if="!content" class="text-center py-20" :style="{ color: 'var(--color-text-tertiary)' }">
             <FileText class="w-14 h-14 mx-auto mb-4 opacity-40" />
             <p class="text-base">这篇笔记还是空的</p>
@@ -191,6 +200,7 @@
       :x="contextMenu.x"
       :y="contextMenu.y"
       :has-selection="contextMenu.hasSelection"
+      :readonly="isPreview"
       :shortcut-hint="shortcutHint"
       :native-hint="nativeHint"
       @close="closeContextMenu"
@@ -215,6 +225,7 @@ import MarkdownEditor from '@/components/MarkdownEditor.vue'
 import SpellMenu from '@/components/editor/SpellMenu.vue'
 import EditorRightPanel from '@/components/editor/EditorRightPanel.vue'
 import EditorContextMenu from '@/components/editor/EditorContextMenu.vue'
+import { writeClipboardText, readClipboardText } from '@/utils/desktopContext'
 import EditorSelectionToolbar from '@/components/editor/EditorSelectionToolbar.vue'
 import {
   Bold, Italic, Code, Link, List, CheckSquare, ArrowLeft,
@@ -631,10 +642,10 @@ function addSpellWordToDictionary(word) {
 }
 
 async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(String(text || ''))
-  } catch { /* 剪贴板不可用时静默失败 */ }
+  const copied = await writeClipboardText(String(text || ''))
+  if (!copied) appStore.pushToast({ type: 'error', message: '复制失败，请检查剪贴板权限后重试' })
   closeSpellMenu()
+  return copied
 }
 
 // =========================== 浮动选区工具栏 ===========================
@@ -652,18 +663,11 @@ function onFloatingCommand(commandId) {
 function onContextMenu(event) {
   if (!event) return
   event.preventDefault()
-  const hasSelection = !!mdEditorRef.value?.getSelection?.() && mdEditorRef.value.getSelection().from !== mdEditorRef.value.getSelection().to
-  const estimatedWidth = 260
-  const estimatedHeight = hasSelection ? 480 : 160
-  let x = event.clientX
-  let y = event.clientY
-  if (x + estimatedWidth > window.innerWidth - 8) x = window.innerWidth - estimatedWidth - 8
-  if (y + estimatedHeight > window.innerHeight - 8) {
-    y = event.clientY - estimatedHeight
-    if (y < 8) y = 8
-  }
+  event.stopPropagation()
+  const selection = mdEditorRef.value?.getSelection?.()
+  const hasSelection = !!selection && selection.from !== selection.to
   selectionCoords.value = null
-  contextMenu.value = { show: true, x, y, hasSelection }
+  contextMenu.value = { show: true, x: event.clientX, y: event.clientY, hasSelection }
 }
 
 function closeContextMenu() {
@@ -692,20 +696,35 @@ async function copySelection() {
 async function cutSelection() {
   closeContextMenu()
   if (isPreview.value) return
-  const sel = mdEditorRef.value?.getSelection?.()
-  if (sel?.text) {
-    await copyText(sel.text)
-    mdEditorRef.value?.replaceRange(sel.from, sel.to, '')
-  }
+  const editor = mdEditorRef.value
+  const sel = editor?.getSelection?.()
+  const noteId = currentNote.value?.id
+  const documentText = content.value
+  const documentState = editor?.view?.state.doc
+  if (!sel?.text || !await copyText(sel.text)) return
+  const currentSelection = editor?.getSelection?.()
+  if (isPreview.value || mdEditorRef.value !== editor || currentNote.value?.id !== noteId ||
+      content.value !== documentText || editor?.view?.state.doc !== documentState || currentSelection?.from !== sel.from ||
+      currentSelection?.to !== sel.to || currentSelection?.text !== sel.text) return
+  editor.replaceRange(sel.from, sel.to, '')
 }
 
 async function pasteFromClipboard() {
   closeContextMenu()
   if (isPreview.value) return
+  const editor = mdEditorRef.value
+  const noteId = currentNote.value?.id
+  const documentState = editor?.view?.state.doc
+  const selection = editor?.getSelection?.()
   try {
-    const text = await navigator.clipboard.readText()
-    if (text) mdEditorRef.value?.insertAtCursor(text)
-  } catch { /* 剪贴板权限被拒时静默失败 */ }
+    const text = await readClipboardText()
+    const currentSelection = editor?.getSelection?.()
+    if (text && !isPreview.value && currentNote.value?.id === noteId && mdEditorRef.value === editor &&
+        editor?.view?.state.doc === documentState && selection?.from === currentSelection?.from &&
+        selection?.to === currentSelection?.to) editor?.insertAtCursor(text)
+  } catch {
+    appStore.pushToast({ type: 'error', message: '粘贴失败，请检查剪贴板权限后重试' })
+  }
 }
 
 // =========================== 编辑区鼠标 ===========================
@@ -753,6 +772,8 @@ function resetTransientUiState() {
   spellMenu.value = { show: false, rect: null, word: '', from: 0, to: 0, suggestions: [], occurrences: 1 }
 }
 
+watch(() => route.fullPath, closeContextMenu)
+
 watch(() => route.params.id, () => {
   loadFromRoute()
 })
@@ -786,6 +807,7 @@ watch([content, editorMode], async () => {
 // 收敛到 watcher 后三条入口行为一致，避免「按快捷键切回编辑模式后光标不进编辑器」。
 // watch 只在值变化时触发（首次挂载不触发），所以不会出现"一进页面就抢焦点"。
 watch(editorMode, (next) => {
+  closeContextMenu()
   if (next === 'preview') return
   selectionCoords.value = null
   nextTick(() => mdEditorRef.value?.focus())

@@ -2,21 +2,20 @@
   <div class="h-full flex flex-col overflow-hidden">
     <div 
       class="min-h-[52px] px-6 py-2.5 flex items-center gap-3 border-b acrylic-content shrink-0"
-      :style="{ borderColor: 'var(--color-border)' }"
+      :style="{ borderColor: 'var(--color-border-light)' }"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <Network class="w-5 h-5" :style="{ color: 'var(--color-primary)' }" />
-        <span class="text-lg font-bold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">知识图谱</span>
+        <span class="text-[20px] font-semibold tracking-tight whitespace-nowrap" :style="{ color: 'var(--color-text-primary)' }">知识图谱</span>
       </div>
-      <div class="flex-1"></div>
       
-      <div class="relative mr-2">
+      <div class="relative mr-2 ml-auto min-w-0 flex-1 max-w-[220px]">
         <Search class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" :style="{ color: 'var(--color-text-tertiary)' }" />
         <input 
           v-model="searchQuery"
           type="text"
           placeholder="搜索节点..."
-          class="w-48 h-8 pl-9 pr-3 rounded-lg text-[12px] outline-none transition-all duration-200"
+          class="w-full h-8 pl-9 pr-3 rounded-lg text-[12px] outline-none transition-colors duration-200"
           :style="{ 
             background: 'var(--color-bg-secondary)', 
             color: 'var(--color-text-primary)',
@@ -25,9 +24,9 @@
         />
       </div>
 
-      <div class="flex items-center gap-1 px-2 py-1 rounded-lg" :style="{ background: 'var(--color-bg-secondary)' }">
+      <div class="flex items-center gap-1 px-2 py-1 rounded-lg shrink-0" :style="{ background: 'var(--color-bg-secondary)' }">
         <button 
-          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-all duration-200 active:scale-95"
+          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-colors duration-200"
           :class="viewMode === 'global' ? 'bg-[var(--color-primary)] text-white' : 'hover:bg-[var(--color-surface-hover)]'"
           title="全局视图"
           @click="viewMode = 'global'"
@@ -35,7 +34,7 @@
           <Globe class="w-4 h-4" />
         </button>
         <button 
-          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-all duration-200 active:scale-95"
+          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-colors duration-200"
           :class="viewMode === 'local' ? 'bg-[var(--color-primary)] text-white' : 'hover:bg-[var(--color-surface-hover)]'"
           :style="{ color: viewMode === 'local' ? 'white' : 'var(--color-text-secondary)' }"
           title="局部视图"
@@ -50,32 +49,32 @@
         用户最痛的诉求就是「关系图里看不到自己写的 [[双链]]」——相似度边太多会把
         手写链接淹没，所以必须能一键把相似度/标签边全部关掉，只留 wiki 边。
       -->
-      <div class="flex items-center gap-1 px-2 py-1 rounded-lg" :style="{ background: 'var(--color-bg-secondary)' }">
+      <div class="flex items-center gap-1 px-2 py-1 rounded-lg shrink-0" :style="{ background: 'var(--color-bg-secondary)' }">
         <button
-          class="h-7 px-2 rounded-md flex items-center gap-1 cursor-pointer transition-all duration-200 active:scale-95 text-[11px] font-medium"
+          class="h-7 px-2 rounded-md flex items-center gap-1 cursor-pointer transition-colors duration-200 text-[11px] font-medium"
           :class="linkMode === LINK_MODES.ALL ? 'bg-[var(--color-primary)] text-white' : 'hover:bg-[var(--color-surface-hover)]'"
           :style="{ color: linkMode === LINK_MODES.ALL ? 'white' : 'var(--color-text-secondary)' }"
           title="全部关系（双链 + 标签 + 相似）"
           @click="linkMode = LINK_MODES.ALL"
         >
           <GitBranch class="w-3.5 h-3.5" />
-          <span>全部</span>
+          <span class="whitespace-nowrap">全部</span>
         </button>
         <button
-          class="h-7 px-2 rounded-md flex items-center gap-1 cursor-pointer transition-all duration-200 active:scale-95 text-[11px] font-medium"
+          class="h-7 px-2 rounded-md flex items-center gap-1 cursor-pointer transition-colors duration-200 text-[11px] font-medium"
           :class="linkMode === LINK_MODES.WIKI_ONLY ? 'bg-[var(--color-primary)] text-white' : 'hover:bg-[var(--color-surface-hover)]'"
           :style="{ color: linkMode === LINK_MODES.WIKI_ONLY ? 'white' : 'var(--color-text-secondary)' }"
           title="仅显示双链"
           @click="linkMode = LINK_MODES.WIKI_ONLY"
         >
           <Link2 class="w-3.5 h-3.5" />
-          <span>仅双链</span>
+          <span class="whitespace-nowrap">仅双链</span>
         </button>
       </div>
 
-      <div class="flex items-center gap-1 px-2 py-1 rounded-lg" :style="{ background: 'var(--color-bg-secondary)' }">
+      <div class="flex items-center gap-1 px-2 py-1 rounded-lg shrink-0" :style="{ background: 'var(--color-bg-secondary)' }">
         <button 
-          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[var(--color-surface-hover)] active:scale-95"
+          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
           title="缩小"
           @click="zoomOut"
         >
@@ -83,7 +82,7 @@
         </button>
         <span class="text-[11px] font-mono w-10 text-center font-medium" :style="{ color: 'var(--color-text-secondary)' }">{{ Math.round(scale * 100) }}%</span>
         <button 
-          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[var(--color-surface-hover)] active:scale-95"
+          class="w-7 h-7 rounded-md flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
           title="放大"
           @click="zoomIn"
         >
@@ -92,7 +91,7 @@
       </div>
 
       <button 
-        class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[var(--color-surface-hover)] active:scale-95"
+        class="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
         title="重置视图"
         @click="resetView"
       >
@@ -106,7 +105,7 @@
         再跑力导向，收敛后把新结果写回存档。
       -->
       <button 
-        class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[var(--color-surface-hover)] active:scale-95"
+        class="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
         title="重新布局"
         @click="relayout"
       >
@@ -118,7 +117,7 @@
         立刻锁死，点这个按钮直接 flush，不用等去抖窗口。
       -->
       <button 
-        class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-all duration-200 hover:bg-[var(--color-surface-hover)] active:scale-95"
+        class="w-8 h-8 rounded-lg shrink-0 flex items-center justify-center cursor-pointer transition-colors duration-200 hover:bg-[var(--color-surface-hover)]"
         title="保存当前布局"
         @click="saveLayoutNow"
       >
@@ -134,8 +133,14 @@
         @mousemove="onCanvasMouseMove"
         @mouseup="onCanvasMouseUp"
         @mouseleave="onCanvasMouseUp"
-        @wheel="onWheel"
-        :style="{ cursor: isPanning ? 'grabbing' : 'grab' }"
+        @wheel.prevent="onWheel"
+        :style="{
+          cursor: isPanning ? 'grabbing' : (isDraggingNode ? 'move' : 'grab'),
+          /* 网格跟随平移/缩放：点阵扎在画布坐标系里，而不是钉在屏幕上，
+             缩放时节点与背景不会「各走各的」 */
+          backgroundSize: `${24 * scale}px ${24 * scale}px`,
+          backgroundPosition: `${offsetX}px ${offsetY}px`
+        }"
       >
         <div
           v-if="nodes.length === 0"
@@ -146,21 +151,6 @@
           <span class="text-[11px]" :style="{ color: 'var(--color-text-tertiary)' }">创建笔记并添加双链或标签后，这里会生成关系图</span>
         </div>
         <svg class="w-full h-full">
-          <defs>
-            <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" :style="{ stopColor: 'var(--color-primary)', stopOpacity: 0.5 }" />
-              <stop offset="100%" :style="{ stopColor: 'var(--color-primary)', stopOpacity: 0 }" />
-            </radialGradient>
-            
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-              <feMerge>
-                <feMergeNode in="coloredBlur"/>
-                <feMergeNode in="SourceGraphic"/>
-              </feMerge>
-            </filter>
-          </defs>
-          
           <g :transform="`translate(${offsetX}, ${offsetY}) scale(${scale})`">
             <g class="links">
               <line 
@@ -170,74 +160,88 @@
                 :y1="link.source.y" 
                 :x2="link.target.x" 
                 :y2="link.target.y"
-                :stroke="link.highlighted ? 'var(--color-primary)' : (link.strength > 2 ? 'var(--color-primary)' : (link.strength > 1 ? 'var(--color-text-secondary)' : 'var(--color-text-tertiary)'))"
-                :stroke-width="link.highlighted ? 2.5 : (link.strength > 2 ? 2 : (link.strength > 1 ? 1.5 : 1))"
-                :opacity="link.opacity"
+                :stroke="link.highlighted || hoveredLinkIds?.has(link.id) ? 'var(--color-primary)' : (link.strength > 2 ? 'var(--color-primary)' : (link.strength > 1 ? 'var(--color-text-secondary)' : 'var(--color-text-tertiary)'))"
+                :stroke-width="link.highlighted || hoveredLinkIds?.has(link.id) ? 2.5 : (link.strength > 2 ? 2 : (link.strength > 1 ? 1.5 : 1))"
+                :opacity="hoveredLinkIds?.has(link.id) ? Math.max(link.opacity, 0.75) : link.opacity"
                 stroke-linecap="round"
-                class="transition-all duration-200"
+                class="graph-paint duration-200"
               />
             </g>
 
             <g class="nodes">
               <!--
                 ⚠️ 每个节点渲染**两个** <circle>：先画外圈 halo（r+12，只在 hover /
-                选中时淡入做光晕），再画主体（r）。所以画布 DOM 里 `circle` 的数量
+                选中时显示描边），再画主体（r）。所以画布 DOM 里 `circle` 的数量
                 是节点数的 **2 倍** —— 写探针 / 读代码时别把 DOM 的 circle 数当
                 节点数（32 个 circle 其实是 16 个节点）。
               -->
               <g 
                 v-for="node in visibleNodes" 
                 :key="node.id"
+                :data-note-context-id="node.id"
                 :transform="`translate(${node.x}, ${node.y})`"
                 class="cursor-pointer node-group"
+                tabindex="0"
+                role="button"
+                :aria-label="`打开笔记：${node.label}`"
                 :class="{ 
                   'node-selected': selectedNode === node.id,
                   'node-dimmed': node.dimmed,
-                  'node-highlighted': node.highlighted
+                  'node-highlighted': node.highlighted,
+                  'node-dragging': isDraggingNode && draggedNodeId === node.id
                 }"
                 @mouseenter="hoveredNode = node.id"
                 @mouseleave="hoveredNode = null"
                 @mousedown.stop="startDragNode(node, $event)"
                 @click.stop="selectNode(node)"
                 @dblclick="openNote(node.id)"
+                @keydown.enter.stop.prevent="openNote(node.id)"
+                @keydown.space.stop.prevent="selectNode(node)"
+                @keydown="onGraphNodeContextKey($event, node)"
               >
-                <circle 
-                  :r="node.size + 12" 
-                  :fill="getNodeColor(node)"
-                  :opacity="(selectedNode === node.id || hoveredNode === node.id) ? 0.25 : 0"
-                  class="transition-opacity duration-200"
-                />
-                
-                <circle 
-                  :r="node.size" 
-                  :fill="getNodeColor(node)"
-                  :stroke="selectedNode === node.id || hoveredNode === node.id ? getNodeColor(node) : 'var(--color-border)'"
-                  :stroke-width="selectedNode === node.id || hoveredNode === node.id ? 2.5 : 1.5"
-                  class="transition-all duration-200"
-                />
-                
-                <text 
-                  :y="node.size + 18" 
-                  text-anchor="middle" 
-                  font-size="12"
-                  font-weight="600"
-                  :fill="node.dimmed ? 'var(--color-text-tertiary)' : 'var(--color-text-primary)'"
-                  :opacity="node.dimmed ? 0.5 : 1"
-                  class="pointer-events-none select-none transition-all duration-200"
-                  style="paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round;"
-                >
-                  {{ node.label.length > 14 ? node.label.substring(0, 14) + '...' : node.label }}
-                </text>
+                <g class="node-body">
+                  <circle 
+                    :r="node.size + 12" 
+                    fill="none"
+                    :stroke="getNodeColor(node)"
+                    stroke-width="1.5"
+                    :opacity="(selectedNode === node.id || hoveredNode === node.id) ? 0.6 : 0"
+                    class="transition-opacity duration-200"
+                  />
+                  
+                  <circle 
+                    :r="node.size" 
+                    :fill="getNodeColor(node)"
+                    :stroke="selectedNode === node.id || hoveredNode === node.id ? getNodeColor(node) : 'var(--color-border)'"
+                    :stroke-width="selectedNode === node.id || hoveredNode === node.id ? 2.5 : 1.5"
+                    class="graph-paint duration-200"
+                  />
+                  
+                  <text 
+                    :y="node.size + 18" 
+                    text-anchor="middle" 
+                    font-size="12"
+                    font-weight="600"
+                    :fill="node.dimmed ? 'var(--color-text-tertiary)' : 'var(--color-text-primary)'"
+                    :opacity="node.dimmed ? 0.5 : 1"
+                    class="pointer-events-none select-none graph-paint duration-200"
+                    style="paint-order: stroke; stroke: var(--color-bg); stroke-width: 3px; stroke-linejoin: round;"
+                  >
+                    {{ node.label.length > 14 ? node.label.substring(0, 14) + '...' : node.label }}
+                  </text>
+                </g>
               </g>
             </g>
           </g>
         </svg>
 
-        <div 
-          v-if="selectedNode && selectedNodeData"
-          class="absolute right-5 top-5 w-64 rounded-xl overflow-hidden shadow-lg"
-          :style="{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }"
-        >
+        <Transition name="graph-panel">
+          <div 
+            v-if="selectedNode && selectedNodeData"
+            :data-note-context-id="selectedNode"
+            class="absolute right-5 top-5 w-64 rounded-xl overflow-hidden shadow-lg"
+            :style="{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }"
+          >
           <div class="px-4 py-3 border-b" :style="{ borderColor: 'var(--color-border-light)' }">
             <div class="flex items-center gap-2">
               <div 
@@ -283,14 +287,15 @@
               </div>
             </div>
             <button 
-              class="w-full py-2 rounded-lg cursor-pointer transition-all duration-200 hover:opacity-90 active:scale-[0.98] text-[12px] font-medium text-white"
+              class="w-full py-2 rounded-lg cursor-pointer transition-colors duration-200 hover:opacity-90 text-[12px] font-medium text-white"
               :style="{ background: 'var(--color-primary)' }"
               @click="openNote(selectedNode)"
             >
               打开笔记
             </button>
           </div>
-        </div>
+          </div>
+        </Transition>
 
         <!--
           画布内图例的计数口径（与页面底部状态栏**不是**同一个口径，别混着读）：
@@ -331,9 +336,16 @@
           <div 
             v-for="node in sortedNodes" 
             :key="node.id"
-            class="flex items-center gap-2.5 h-10 px-3 rounded-lg cursor-pointer transition-all duration-150 hover:bg-[var(--color-surface-hover)]"
+            :data-note-context-id="node.id"
+            tabindex="0"
+            role="button"
+            :aria-label="`聚焦笔记：${node.label}`"
+            class="flex items-center gap-2.5 h-10 px-3 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)]"
             :class="{ 'node-list-selected': selectedNode === node.id }"
             @click="focusNode(node)"
+            @keydown.enter.prevent="focusNode(node)"
+            @keydown.space.prevent="focusNode(node)"
+            @keydown="onGraphNodeContextKey($event, node)"
           >
             <div 
               class="w-2.5 h-2.5 rounded-full flex-shrink-0"
@@ -781,6 +793,19 @@ const visibleLinks = computed(() => {
       highlighted: bothHighlighted
     }
   })
+})
+
+/**
+ * 悬停节点时它的边会被点亮：只做视觉强调，不改选中态与 neighborIds。
+ * 不悬停返回 null，模板据此跳过额外判断（每帧 O(E)，几百条边可忽略）。
+ */
+const hoveredLinkIds = computed(() => {
+  if (!hoveredNode.value) return null
+  const ids = new Set()
+  for (const link of visibleLinks.value) {
+    if (link.source.id === hoveredNode.value || link.target.id === hoveredNode.value) ids.add(link.id)
+  }
+  return ids
 })
 
 // ---------------------------------------------------------------------------
@@ -1310,6 +1335,13 @@ function focusNode(node) {
 
   // 连续点多个节点时必须先取消上一段动画，否则两段动画会同时写 offset 互相打架
   if (focusAnimationFrame) cancelAnimationFrame(focusAnimationFrame)
+  focusAnimationFrame = null
+
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    offsetX.value = targetX
+    offsetY.value = targetY
+    return
+  }
 
   function animate(currentTime) {
     const elapsed = currentTime - startTime
@@ -1446,8 +1478,17 @@ function resetView() {
   fitView()
 }
 
+function onGraphNodeContextKey(event, node) {
+  if (event.isComposing || event.keyCode === 229 || (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))) return
+  event.preventDefault()
+  event.stopPropagation()
+  const rect = event.currentTarget.getBoundingClientRect()
+  event.currentTarget.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: rect.left + 12, clientY: rect.bottom }))
+}
+
 function onWheel(e) {
-  e.preventDefault()
+  // Ctrl/⌘ + 滚轮由 App.vue 统一转换为正文缩放；普通滚轮保留图谱缩放。
+  if (e.ctrlKey) return
   autoFitEnabled = false
   const delta = e.deltaY > 0 ? 0.9 : 1.1
   const newScale = Math.max(0.3, Math.min(3, scale.value * delta))
@@ -1602,16 +1643,9 @@ onUnmounted(() => {
   background-size: 24px 24px;
 }
 
+.graph-paint,
 .node-group circle {
-  transition: r 0.2s ease, fill 0.2s ease, stroke 0.2s ease;
-}
-
-.node-group:hover circle {
-  filter: url(#glow);
-}
-
-.node-selected circle {
-  filter: url(#glow);
+  transition: fill 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease, opacity 0.15s ease;
 }
 
 .node-dimmed {
@@ -1621,6 +1655,52 @@ onUnmounted(() => {
 
 .node-highlighted {
   opacity: 1;
+}
+
+/* ============ 节点动效 ============ */
+/* 外层 g 承担 translate（布局坐标），内层 .node-body 只做 scale：
+   缩放走合成层，不触发 SVG 的重新布局，拖拽时不掉帧 */
+.node-body {
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.node-group:hover .node-body,
+.node-group.node-dragging .node-body,
+.node-group:focus-visible .node-body {
+  transform: scale(1.06);
+}
+/* 键盘聚焦时点亮 halo：SVG 的 opacity 表现属性优先级低于 CSS，
+   这条能盖住模板里 opacity=0 的绑定值 */
+.node-group:focus-visible .node-body > circle:first-of-type {
+  opacity: 0.7;
+}
+.node-group:focus-visible {
+  outline: none;
+}
+
+/* 详情卡：右上方淡入 4px；关闭时反向。只动 opacity/transform */
+.graph-panel-enter-active,
+.graph-panel-leave-active {
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+.graph-panel-enter-from,
+.graph-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .node-body,
+  .graph-panel-enter-active,
+  .graph-panel-leave-active {
+    transition: none;
+  }
+  .node-group:hover .node-body,
+  .node-group.node-dragging .node-body,
+  .node-group:focus-visible .node-body,
+  .graph-panel-enter-from,
+  .graph-panel-leave-to {
+    transform: none;
+  }
 }
 
 .node-list-selected {

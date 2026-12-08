@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, watch, nextTick } from 'vue'
+import { computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useEditor } from '@/composables/useEditor'
 import { useAppStore } from '@/stores/app'
 
@@ -158,7 +158,23 @@ watch([() => appStore.ignoredWords.size, () => appStore.customDictionary.size], 
 
 // 主题 / 行号 / 换行走 Compartment 热切换，撤销栈与光标位置都保留
 watch(() => appStore.effectiveTheme, (t) => reconfigureTheme(t === 'dark'))
-watch([() => appStore.showLineNumbers, () => appStore.wordWrap], reconfigureLayout)
+watch([() => appStore.showLineNumbers, () => appStore.wordWrap], () => {
+  reconfigureLayout()
+  nextTick(syncGutterWidth)
+})
+
+/**
+ * 折叠槽宽度上报到根变量：阅读视图靠它补齐左边距，三视图正文才会落在同一条竖线。
+ * 行号开关会改变槽宽，所以布局重配后重新量；切到阅读模式时编辑器是 display:none，
+ * 这里量到 0 就直接跳过，避免把有效值覆盖成 0。
+ */
+function syncGutterWidth() {
+  const gutter = container.value?.querySelector?.('.cm-gutters')
+  const width = gutter?.getBoundingClientRect?.().width || 0
+  if (width > 0) {
+    document.documentElement.style.setProperty('--editor-gutter-width', `${Math.round(width)}px`)
+  }
+}
 
 // 快捷键重建是不可避免的 setState，用 JSON 快照做去重，避免每次设置页输入都重建
 // 快照用 immediate 初始化：setup 期快照会漏掉 store 异步 hydrate 之后的首次变更
@@ -182,8 +198,12 @@ watch(isFocused, (v) => emit(v ? 'focus' : 'blur'))
 onMounted(() => {
   init()
   syncDataSources()
+  nextTick(syncGutterWidth)
+  window.addEventListener('resize', syncGutterWidth)
   emit('ready', { view })
 })
+
+onBeforeUnmount(() => window.removeEventListener('resize', syncGutterWidth))
 
 defineExpose({
   view,

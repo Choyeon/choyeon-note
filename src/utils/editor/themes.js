@@ -38,7 +38,9 @@ const lightTheme = EditorView.theme({
     backgroundColor: 'transparent',
     color: 'var(--color-text-tertiary)',
     border: 'none',
-    padding: '40px 10px 40px 20px',
+    // 折叠箭头只需要一点点呼吸位：原先左右各 20/10px 把正文整体推右约 40px，
+    // 切到阅读模式时文字会横向跳一下。收到 8/6px 后偏移只剩折叠槽本身。
+    padding: '40px 6px 40px 8px',
     fontSize: 'calc(var(--font-size-sm) * var(--editor-zoom, 1))',
     fontFamily: 'var(--font-mono)'
   },
@@ -142,7 +144,9 @@ const darkTheme = EditorView.theme({
     backgroundColor: 'transparent',
     color: 'var(--color-text-tertiary)',
     border: 'none',
-    padding: '40px 10px 40px 20px',
+    // 折叠箭头只需要一点点呼吸位：原先左右各 20/10px 把正文整体推右约 40px，
+    // 切到阅读模式时文字会横向跳一下。收到 8/6px 后偏移只剩折叠槽本身。
+    padding: '40px 6px 40px 8px',
     fontSize: 'calc(var(--font-size-sm) * var(--editor-zoom, 1))',
     fontFamily: 'var(--font-mono)'
   },
@@ -333,6 +337,8 @@ const mdDecorationsTheme = EditorView.theme({
     minWidth: '1.1em'
   },
   '.cm-line.cm-md-task-line': { paddingLeft: '2px' },
+  // 任务清单已经有勾选框，再挂一个圆点既重复又和阅读视图不一致（那边没有圆点）
+  '.cm-line.cm-md-task-line .cm-md-list-marker': { opacity: '0', minWidth: '0', width: '0' },
   '.cm-md-checkbox-wrap': { display: 'inline-flex', alignItems: 'center', marginRight: '2px', verticalAlign: 'middle' },
   '.cm-md-checkbox': {
     width: '15px',

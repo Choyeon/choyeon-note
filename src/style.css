@@ -59,6 +59,8 @@
 
   /* 编辑器缩放倍数（由 App.vue 按设置写入 .app-container），1 = 100% */
   --editor-zoom: 1;
+  /* 编辑器左侧折叠槽的宽度：阅读视图用它补齐左边距，保证三视图正文同一条竖线 */
+  --editor-gutter-width: 34px;
 
   --font-size-h1: 32px;
   --font-size-h2: 24px;
@@ -164,8 +166,8 @@
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-spring-soft: cubic-bezier(0.34, 1.2, 0.64, 1);
+  --ease-spring: var(--ease-out-quart);
+  --ease-spring-soft: var(--ease-out-quart);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   --duration-instant: 0.08s;
@@ -348,7 +350,8 @@
   --card-shadow: none;
 }
 
-html.platform-win32[data-glass='false'] body,.title-bar,
+html.platform-win32[data-glass='false'] body,
+[data-glass='false'] .title-bar,
 [data-glass='false'] .sidebar,
 [data-glass='false'] .search-input-wrap,
 [data-glass='false'] .content-area,
@@ -527,8 +530,25 @@ textarea:focus {
   outline: none;
 }
 
-:focus-visible {
+:focus-visible:not(.cm-editor):not(.cm-content) {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.cm-editor:focus-visible,
+.cm-content:focus-visible {
   outline: none;
+}
+
+:where(.cho-scrollbar, .overflow-auto, .overflow-y-auto, .overflow-x-auto, .cm-scroller) {
+  overscroll-behavior: none;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 button:focus-visible,
@@ -1798,7 +1818,7 @@ html.electron-app #app {
   font-size: var(--font-size-3xl);
   font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 24px;
+  margin: 0;
   line-height: 1.3;
 }
 
@@ -1807,7 +1827,7 @@ html.electron-app #app {
   font-size: var(--font-size-2xl);
   font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 12px;
+  margin: 0;
   line-height: 1.4;
 }
 
@@ -1816,32 +1836,32 @@ html.electron-app #app {
   font-size: var(--font-size-lg);
   font-weight: 600;
   color: var(--color-text-primary);
-  margin: 0 0 12px;
+  margin: 0;
   line-height: 1.4;
 }
 
 .markdown-body p {
-  font-size: var(--font-size-body);
+  font-size: 1em;
   color: var(--color-text-secondary);
   line-height: 1.7;
-  margin: 0 0 24px;
+  margin: 0;
 }
 
 .markdown-body ul,
 .markdown-body ol {
-  margin: 0 0 24px;
-  padding-left: 24px;
+  margin: 0;
+  padding-left: 1.5em;
 }
 
 .markdown-body li {
-  font-size: var(--font-size-body);
+  font-size: 1em;
   color: var(--color-text-primary);
   line-height: 1.7;
 }
 
 .markdown-body code {
   font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
+  font-size: 0.88em;
   background: var(--color-bg-tertiary);
   padding: 2px 6px;
   border-radius: var(--radius-sm);
@@ -1851,7 +1871,7 @@ html.electron-app #app {
   background: var(--color-bg-tertiary);
   border-radius: var(--radius-md);
   padding: 16px;
-  margin-bottom: 16px;
+  margin: 0;
   overflow-x: auto;
 }
 
@@ -1878,7 +1898,7 @@ html.electron-app #app {
   border-radius: var(--radius-md);
   background: var(--color-primary-surface);
   border-left: 3px solid var(--color-primary);
-  margin-bottom: 24px;
+  margin: 0;
 }
 
 .markdown-body blockquote p {
@@ -1889,8 +1909,8 @@ html.electron-app #app {
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-size-body);
-  margin-bottom: 24px;
+  font-size: 1em;
+  margin: 0;
 }
 
 .markdown-body th {
@@ -2024,13 +2044,25 @@ html.electron-app #app {
   font-size: 14px;
 }
 
+:where(.context-menu, .global-context-menu, .spell-menu, .cho-menu, .toast-item) {
+  --menu-bg: #ffffff;
+}
+
+[data-theme='dark'] :where(.context-menu, .global-context-menu, .spell-menu, .cho-menu, .toast-item) {
+  --menu-bg: #303134;
+}
+
 .context-menu {
-  background: var(--color-surface-elevated) !important;
+  background: var(--menu-bg) !important;
   border: 1px solid var(--color-border) !important;
   border-radius: var(--radius-lg) !important;
-  box-shadow: var(--shadow-float) !important;
+  box-shadow: var(--shadow-md) !important;
   padding: 6px !important;
-  min-width: 240px !important;
+  min-width: min(240px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: none;
   backdrop-filter: none !important;
   z-index: 9999 !important;
 }
@@ -2060,8 +2092,14 @@ html.electron-app #app {
   transition: background var(--transition-micro);
 }
 
-.context-menu-item:hover {
+.context-menu-item:not(:disabled):not([aria-disabled='true']):is(:hover, :focus-visible) {
   background: var(--color-surface-hover);
+}
+
+.context-menu-item:disabled,
+.context-menu-item[aria-disabled='true'] {
+  color: var(--color-text-tertiary);
+  transform: none;
 }
 
 .context-menu-item:active {
@@ -2081,7 +2119,14 @@ html.electron-app #app {
   margin-left: auto;
   font-size: 12px;
   color: var(--color-text-tertiary);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
+  white-space: nowrap;
+}
+
+.context-menu-label,
+.cho-menu-label {
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .context-menu-divider {
@@ -2146,6 +2191,24 @@ html.electron-app #app {
 }
 .markdown-body > * + * {
   margin-top: 0.85em;
+}
+/* 块间节奏只由上面这一条定义：子元素自身的 px 边距已清零，
+   标题额外的上方留白与编辑器 .cm-line.cm-md-h* 的 1.6em 对齐，
+   这样源码 / 实时 / 预览三视图切换时段落间距不会忽大忽小。 */
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body :is(h1, h2, h3, h4, h5, h6) {
+  margin-top: 1.6em;
+}
+/* 任务清单：预览里 marked 产出的是原生 checkbox，此前没有样式，
+   浏览器默认外观与实时预览的 .cm-md-checkbox（15px / 主色强调）不一致。 */
+.markdown-body input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+  accent-color: var(--color-primary);
 }
 .markdown-body h1,
 .markdown-body h2,
@@ -2578,18 +2641,19 @@ a.wikilink.is-unresolved::after {
 .global-context-menu {
   position: fixed;
   z-index: var(--z-dropdown);
-  min-width: 200px;
+  min-width: min(200px, calc(100vw - 16px));
   padding: 6px;
   border-radius: 10px;
-  background: var(--acrylic-bg);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  background: var(--menu-bg);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: none;
   border: 1px solid var(--color-border-light);
-  box-shadow: var(--shadow-float);
-  animation: cm-pop 0.15s var(--ease-spring-soft) both;
+  box-shadow: var(--shadow-md);
 }
 [data-theme='dark'] .global-context-menu {
-  background: var(--acrylic-bg-dark);
+  background: var(--menu-bg);
   border-color: rgba(255, 255, 255, 0.08);
 }
 @keyframes cm-pop {
@@ -2683,6 +2747,74 @@ a.wikilink.is-unresolved::after {
 .markdown-body * {
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* 关闭玻璃后，桌面亚克力变量也必须回到实色。 */
+.electron-mode[data-glass='false'] {
+  --color-bg: #ffffff;
+  --color-bg-secondary: #f8f9fa;
+  --color-bg-tertiary: #f1f3f4;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-hover: #f1f3f4;
+  --reading-bg: #fdfdfd;
+  --glass-bg: #ffffff;
+  --sidebar-bg: var(--color-surface);
+  --content-bg: var(--color-bg);
+  --titlebar-bg: var(--color-surface);
+  --card-bg: var(--color-surface);
+  --sidebar-search-bg: var(--color-bg-secondary);
+  --sidebar-search-bg-hover: var(--color-surface-hover);
+  --sidebar-search-bg-focus: var(--color-surface);
+}
+
+.electron-mode[data-theme='dark'][data-glass='false'] {
+  --color-bg: #202124;
+  --color-bg-secondary: #292a2d;
+  --color-bg-tertiary: #3c4043;
+  --color-surface: #292a2d;
+  --color-surface-elevated: #303134;
+  --color-surface-hover: #3c4043;
+  --reading-bg: #1c1d20;
+  --glass-bg: #202124;
+}
+
+/* 按钮与卡片用底色反馈，避免装饰位移干扰桌面操作。 */
+:is(.card-base, .cho-card-hover, .hover-lift, .hover-scale, .press-feedback,
+  .btn-primary, .btn-secondary, .btn-icon, .cho-btn-primary, .cho-btn-secondary,
+  .cho-icon-btn, .segment-btn):is(:hover, :active) {
+  transform: none;
+}
+
+.setting-row:hover :is(.setting-icon-wrap, .chevron) {
+  transform: none;
+}
+
+.cho-menu {
+  background: var(--menu-bg);
+  box-shadow: var(--shadow-md);
+}
+
+/* 放在动效定义之后，只清除动效类的位移，保留画布和居中布局的 transform。 */
+@media (prefers-reduced-motion: reduce) {
+  :is(.slide-up-enter-from, .slide-up-leave-to, .scale-enter-from, .scale-leave-to,
+    .spell-pop-enter-from, .spell-pop-leave-to, .toast-enter-from, .toast-leave-to) {
+    transform: none !important;
+  }
+
+  :is(.slide-up, .slide-down, .scale-in, .fade-in, .settings-card, .global-context-menu) {
+    animation: none !important;
+  }
+
+  :is(.transition-all, .transition-transform, .toggle-knob, .toast-move,
+    .node-group circle, .graph-paint, .sidebar-wrapper) {
+    transition: none !important;
+  }
+
+  .spinner-ring {
+    animation-duration: 900ms !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 /* ========= end of append ========= */

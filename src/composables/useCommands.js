@@ -64,7 +64,7 @@ const log = createLogger(LOG_MODULES.commands)
  * 整个命令列表自动重算，置灰/解禁不需要任何人手动刷新。
  * （判定函数里**禁止**缓存快照，那会让依赖收集不到，等于没做。）
  *
- * 可见性取「置灰」而不是「隐藏」：对标 Obsidian —— 命令在但不让你点，
+ * 可见性取「置灰」而不是「隐藏」：对标主流笔记应用 —— 命令在但不让你点，
  * 比凭空消失更好发现；且置灰项仍能被搜到，用户不会以为功能没了。
  *
  * ============ 本轮（T12）打通的核心：快捷键显示的唯一真源 ============
@@ -760,7 +760,7 @@ export function runCommand (cmd, handlers = {}) {
 
 /**
  * 子序列命中打分：'gte' 能匹配到 'getEditorTheme'。
- * 子串匹配失败时的兜底——这也是 Obsidian 快速切换器"打几个首字母就能找到"的手感来源。
+ * 子串匹配失败时的兜底——这也是 快速切换器"打几个首字母就能找到"的手感来源。
  * 返回 -1 表示未命中。
  */
 function subsequenceScore (hay, token) {
@@ -818,7 +818,7 @@ export function rankCommands(commands, q) {
 /**
  * 对笔记列表做快速切换器模糊排名。
  * 空查询时按 MRU（最近打开）排序：记录来自 note 的 updatedAt + 本地最近访问表，
- * 这是 Obsidian 快速切换器的默认排序，比单纯按更新时间更符合"刚看过的先出现"。
+ * 这是 快速切换器的默认排序，比单纯按更新时间更符合"刚看过的先出现"。
  */
 const RECENT_NOTE_KEY = 'choyeon-recent-note-ids'
 

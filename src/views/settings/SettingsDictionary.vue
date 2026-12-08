@@ -151,7 +151,7 @@
               ref="ignoredInputRef"
               v-model="ignoredInput"
               type="text"
-              placeholder="例如：choyeon obsidian"
+              placeholder="例如：choyeon markdown"
               class="w-full h-10 px-3 rounded-lg text-[14px] outline-none transition-all duration-200"
               :style="{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-primary)', border: '1px solid var(--color-border-light)' }"
               @keydown.enter="submitAddIgnored"

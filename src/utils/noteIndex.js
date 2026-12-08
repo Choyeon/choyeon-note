@@ -21,7 +21,7 @@
 //     于是今天打开一篇三个月前的笔记，它就从三个月前跳到今天；
 //   · 新：`dateKey: dateKeyOf(resolveNoteDate(...).date)` —— 走 dateAttribution
 //     的四级回落（frontmatter date > 文件 birthtime > 标题日期串 > updatedAt），
-//     Obsidian 的「创建日期」口径。
+//     「创建日期」口径。
 //   格式仍是 `new Date(ts).toDateString()`，因为它是 store 的 getNotesByDate
 //   与 CalendarView 的对外契约（改成 'YYYY-MM-DD' 会让全库 dateKey 对不上）。
 // ============================================================================

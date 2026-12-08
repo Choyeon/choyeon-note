@@ -106,7 +106,7 @@ export const SHORTCUTS = [
   // insert.table / insert.time：执行器已有，注册表漏登记 → 收编
   { id: 'insert.table', scope: 'editor', category: 'insert', label: '插入表格（3×3）', default: 'Mod-Alt-t' },
   { id: 'insert.time', scope: 'editor', category: 'insert', label: '插入当前时间', default: '' },
-  // callout / tag：默认不绑键（对标 Obsidian「很多命令无默认键」），命令面板与速查表可用
+  // callout / tag：默认不绑键（对标主流笔记应用「很多命令无默认键」），命令面板与速查表可用
   { id: 'insert.callout', scope: 'editor', category: 'insert', label: '插入 Callout', default: '' },
   { id: 'insert.tag', scope: 'editor', category: 'insert', label: '插入标签', default: '' },
 

@@ -10,7 +10,7 @@
       2. 目录在磁盘上不存在 → 显示「缺失」而不是崩，也不许悄悄当成空库；
       3. 切换到缺失的库 → 明确提示并拒绝切换（切过去看到「笔记没了」比切不过去严重得多）；
       4. 重名 / 空名 / 非法路径一律拦下并 toast 说清原因；
-      5. 重命名只改显示名，目录不动（与 Obsidian 口径一致，理由见 renameWorkspace）。
+      5. 重命名只改显示名，目录不动（与目录名口径一致，理由见 renameWorkspace）。
   -->
   <Teleport to="body">
     <Transition name="wm" appear>

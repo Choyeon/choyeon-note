@@ -251,7 +251,7 @@ export const toggleTaskDone = (view) => {
 // ---------------------------------------------------------------------------
 
 /**
- * 列表回车续行。空列表项上回车 = 退出列表（Obsidian / Notion 的行为），
+ * 列表回车续行。空列表项上回车 = 退出列表（主流编辑器的行为），
  * 而不是继续堆一排空 bullet。
  */
 export const insertNewlineContinueList = (view) => {
@@ -537,7 +537,7 @@ export function insertTable(rows = 3, cols = 3) {
 }
 
 /**
- * 插入 Obsidian 风格 callout：头行 `> [!note] ` + 内容行 `> `。
+ * 插入 所见即所得 callout：头行 `> [!note] ` + 内容行 `> `。
  *
  * 格式必须与项目里三处既有解析同构，否则刚插进去的块在阅读视图 / 实时预览里不渲染：
  * - `useLinks.js` 的 `parseCallouts`（头行 CALLOUT_LINE，其后连续的 `>` 行算块内）
@@ -577,6 +577,6 @@ export function insertText(text, selectOffset = text.length) {
   return (view) => insertAtCursor(view, text, selectOffset)
 }
 
-/** 插入标签起始符 `#`：后面接着敲文字即成标签，候选项由 obsidianAutocomplete 接管 */
+/** 插入标签起始符 `#`：后面接着敲文字即成标签，候选项由 markdownAutocomplete 接管 */
 export const insertTag = insertText('#')
 

@@ -212,6 +212,37 @@ export function collectCalloutBlocks (state) {
   return cache.calloutBlocks
 }
 
+/**
+ * 引用块：连续以 `>` 开头的行算一个块（最多允许 3 个前导空格）。
+ *
+ * 为什么需要块边界：引用在阅读视图里是**一个** <blockquote> 盒子（一段背景 +
+ * 一条左侧强调边），而编辑器里每行都是独立的 .cm-line。没有块信息就只能给
+ * 每行各自加背景 —— 多行引用会变成一格一格的横条，行与行之间露出缝隙。
+ */
+function collectQuoteBlocksRaw (state) {
+  const blocks = []
+  const total = state.doc.lines
+  let n = 1
+  while (n <= total) {
+    if (!/^\s{0,3}>/.test(state.doc.line(n).text)) {
+      n++
+      continue
+    }
+    const start = n
+    let end = n
+    while (end + 1 <= total && /^\s{0,3}>/.test(state.doc.line(end + 1).text)) end++
+    blocks.push({ start, end })
+    n = end + 1
+  }
+  return blocks
+}
+
+export function collectQuoteBlocks (state) {
+  const cache = docCache(state.doc)
+  if (!cache.quoteBlocks) cache.quoteBlocks = collectQuoteBlocksRaw(state)
+  return cache.quoteBlocks
+}
+
 function collectFrontmatterLinesRaw (state) {
   const lines = new Set()
   if (state.doc.lines > 0 && FRONTMATTER_RE.test(state.doc.line(1).text)) {

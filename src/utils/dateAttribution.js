@@ -75,7 +75,7 @@ export const DATE_SOURCES = [
  *
  * `date` 排第一，是因为它就是 T18 迁移要写入的规范化键：迁移之后无论用户原本
  * 写的是 `created` 还是 `created_at`，`date:` 一定存在且一定赢，语义不会漂。
- * 另外两个是兼容键（Obsidian 模板、Jekyll 习惯、脚本导出）。
+ * 另外两个是兼容键（模板工具、Jekyll 习惯、脚本导出）。
  *
  * 键名匹配**大小写不敏感**（`Date:` 与 `date:` 等价），这与 YAML 本身不同 ——
  * 但 frontmatter 是给人手写的，大小写敏感只会让人白写一次。

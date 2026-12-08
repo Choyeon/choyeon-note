@@ -1,14 +1,13 @@
 import { Decoration } from '@codemirror/view'
 import {
   HEADING_RE,
-  QUOTE_RE,
   LIST_RE,
   TASK_RE,
   HR_RE,
   FENCE_RE,
   CALLOUT_RE
 } from './constants.js'
-import { HrWidget, ListBulletWidget, CheckboxWidget, TableWidget } from './widgets.js'
+import { HrWidget, ListBulletWidget, CheckboxWidget, TableWidget, CalloutHeadWidget } from './widgets.js'
 import { scanInline } from './inline.js'
 import { highlightCode } from './highlight.js'
 import {
@@ -25,12 +24,69 @@ import {
 
 export const EMPTY_MAP = new Map()
 
-export function buildForLine(state, line, decos, activeLines, calloutBlock) {
+/** 引用的前缀可以叠多层（`> > text`），一次性吃掉整段 `>` 序列 */
+const QUOTE_PREFIX_RE = /^(\s{0,3})((?:>[ \t]?)+)/
+
+/** callout 没写标题时用类型名兜底，文案与阅读视图保持一致 */
+const CALLOUT_TITLES = {
+  note: '笔记',
+  abstract: '摘要',
+  summary: '总结',
+  tldr: '太长不看',
+  info: '信息',
+  todo: '待办',
+  tip: '提示',
+  hint: '提示',
+  important: '重要',
+  success: '成功',
+  check: '完成',
+  question: '问题',
+  help: '帮助',
+  warning: '警告',
+  caution: '注意',
+  attention: '注意',
+  failure: '失败',
+  fail: '失败',
+  missing: '缺失',
+  danger: '危险',
+  error: '错误',
+  bug: '缺陷',
+  example: '示例',
+  quote: '引用'
+}
+
+/**
+ * 缩进 → 层级。Tab 按 4 空格算，每 2 空格一级（与 CommonMark 的宽松写法一致）。
+ * 上限 6 级：再深就没有可读性了，继续按 6 级缩进。
+ */
+function indentLevel (indent) {
+  const width = String(indent || '').replace(/\t/g, '    ').length
+  return Math.min(6, Math.floor(width / 2))
+}
+
+/** 列表 / 引用的左内边距（px）。用 padding 而不是保留源码空格：
+ *  CodeMirror 里空格是文本，宽度随字体变化，和阅读视图按 em 缩进差一大截。
+ *  基准 22px ≈ 阅读视图的 padding-left: 1.5em（16px 正文下 24px）。 */
+function blockIndent (level) {
+  return 22 + level * 22
+}
+
+export function buildForLine(state, line, decos, activeLines, calloutBlock, quoteBlock) {
   const text = line.text
   const from = line.from
 
   // 光标/选区所在行保持纯源码，保证语法可编辑
   if (activeLines.has(line.number)) return
+
+  // --- 空行 ---
+  // 阅读视图里空行不占高度；编辑器里它是真实一行（约 1.72em），
+  // 不折叠的话每个段落之间都会多出 25px 左右，整篇看起来又松又散。
+  // 这里只压缩视觉高度，文档内容与光标行数都不变；光标落到空行时
+  // activeLines 会命中，恢复原始高度。
+  if (!text.trim()) {
+    decos.push(Decoration.line({ class: 'cm-md-blank' }).range(from))
+    return
+  }
 
   // --- 代码块围栏：整块保持源码（调用方已处理内部行），这里只加块级样式 ---
   if (FENCE_RE.test(text)) {
@@ -71,81 +127,122 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock) {
         Decoration.replace({}).range(from + heading[0].length - closing[0].length, line.to)
       )
     }
-    scanInline(text, from, decos)
+    scanInline(text, from, decos, from + heading[1].length)
     return
   }
 
-  // --- 任务项：整体行样式 + 复选框 widget ---
+  // --- 任务项：复选框 widget，整行按层级缩进 ---
   const task = text.match(TASK_RE)
   if (task) {
-    decos.push(Decoration.line({ class: 'cm-md-task-line' }).range(from))
-    const bulletFrom = from + task[1].length
-    const bulletTo = bulletFrom + task[2].length + task[3].length
+    const level = indentLevel(task[1])
     decos.push(
-      Decoration.replace({ widget: new ListBulletWidget('bullet', 0) }).range(bulletFrom, bulletTo)
+      Decoration.line({
+        class: 'cm-md-task-line',
+        attributes: { style: `padding-left:${blockIndent(level)}px` }
+      }).range(from)
     )
-    const boxFrom = bulletTo
-    const boxTo = boxFrom + 3 // "[ ]"
+    const boxStart = from + task[1].length + task[2].length + task[3].length
+    const boxEnd = boxStart + 3 // "[ ]" / "[x]"
+    // 缩进 + 圆点 + 空格 + 方括号一起换成复选框：任务项不该再出现列表圆点
     decos.push(
       Decoration.replace({
-        widget: new CheckboxWidget(task[4].toLowerCase() === 'x', boxFrom)
-      }).range(boxFrom, boxTo)
+        widget: new CheckboxWidget(task[4].toLowerCase() === 'x', from)
+      }).range(from, boxEnd)
     )
-    scanInline(text, from, decos, boxTo)
+    scanInline(text, from, decos, boxEnd)
     return
   }
 
   // --- 列表 ---
   const list = text.match(LIST_RE)
   if (list) {
-    const isOrdered = /\d/.test(list[2])
-    decos.push(Decoration.line({ class: 'cm-md-list-line' }).range(from))
-    const markerFrom = from + list[1].length
-    const markerTo = markerFrom + list[2].length + list[3].length
+    const isOrdered = /^\d/.test(list[2])
+    const level = indentLevel(list[1])
+    decos.push(
+      Decoration.line({
+        class: 'cm-md-list-line',
+        attributes: { style: `padding-left:${blockIndent(level)}px` }
+      }).range(from)
+    )
+    const markerEnd = from + list[1].length + list[2].length + list[3].length
     const order = isOrdered ? parseInt(list[2], 10) : 0
+    // 有序列表保留原始分隔符：`1)` 不该被悄悄改成 `1.`
+    const delimiter = isOrdered ? (list[2].endsWith(')') ? ')' : '.') : ''
     decos.push(
       Decoration.replace({
-        widget: new ListBulletWidget(isOrdered ? 'ordered' : 'bullet', order)
-      }).range(markerFrom, markerTo)
+        widget: new ListBulletWidget(isOrdered ? 'ordered' : 'bullet', order, delimiter, level)
+      }).range(from, markerEnd)
     )
-    scanInline(text, from, decos, markerTo)
+    scanInline(text, from, decos, markerEnd)
     return
   }
 
-  // --- 引用 ---
-  const quote = text.match(QUOTE_RE)
-  if (quote) {
-    decos.push(Decoration.line({ class: 'cm-md-quote-line', attributes: { 'data-quote-depth': '1' } }).range(from))
-    const markerFrom = from + quote[1].length
-    const markerTo = markerFrom + quote[2].length + quote[3].length
-    decos.push(Decoration.replace({}).range(markerFrom, markerTo))
-    // callout：[!note] 语法保留可见但弱化，标题部分加类
-    const callout = text.match(CALLOUT_RE)
-    if (calloutBlock || callout) {
-      // 首/末行要负责圆角 + 各自的背景，这里补上角色类（块信息由 collectCalloutBlocks 提供）
-      const type = callout
-        ? callout[1].toLowerCase()
-        : (calloutBlock ? calloutBlock.type : '')
-      let role = ''
-      if (calloutBlock) {
-        if (line.number === calloutBlock.start) role += ' cm-md-callout-first'
-        if (line.number === calloutBlock.end) role += ' cm-md-callout-last'
-      }
+  // --- callout（`> [!type] 标题`）：优先于普通引用 ---
+  const callout = text.match(CALLOUT_RE)
+  if (callout || calloutBlock) {
+    const prefix = text.match(QUOTE_PREFIX_RE)
+    const prefixLen = prefix ? prefix[0].length : 0
+    const type = callout ? callout[1].toLowerCase() : (calloutBlock ? calloutBlock.type : 'note')
+    const inBlock = Boolean(calloutBlock)
+    let role = ''
+    if (inBlock) {
+      if (line.number === calloutBlock.start) role += ' cm-md-callout-first'
+      if (line.number === calloutBlock.end) role += ' cm-md-callout-last'
+    }
+    decos.push(
+      Decoration.line({ class: `cm-md-callout cm-md-callout-${type}${role}` }).range(from)
+    )
+
+    if (callout) {
+      const markerStart = from + text.indexOf('[!')
+      const foldLen = callout[2] ? callout[2].length : 0
+      const markerEnd = markerStart + 3 + callout[1].length + foldLen
+      const title = (callout[3] || '').trim()
+      // `> [!note]` 与折叠符号 `+/-` 一并隐藏，换成与阅读视图同款的圆形图标；
+      // 标题为空时把默认标题写进 widget，否则单独 mark 标题文本。
       decos.push(
-        Decoration.line({ class: `cm-md-callout cm-md-callout-${type}${role}` }).range(from)
+        Decoration.replace({
+          widget: new CalloutHeadWidget(type, title ? '' : (CALLOUT_TITLES[type] || CALLOUT_TITLES.note))
+        }).range(from, markerEnd)
       )
-      if (callout) {
-        const titleStart = from + text.indexOf(callout[3], text.indexOf(']'))
-        if (titleStart >= from && callout[3]) {
-          decos.push(Decoration.mark({ class: 'cm-md-callout-title' }).range(titleStart, line.to))
+      if (title) {
+        const titleStart = text.indexOf(callout[3], markerEnd - from)
+        if (titleStart >= 0) {
+          decos.push(
+            Decoration.mark({ class: 'cm-md-callout-title' }).range(from + titleStart, line.to)
+          )
         }
-      } else {
-        // 正文行：容器样式已由行装饰负责，行内语法照常渲染
-        scanInline(text, from, decos, markerTo)
       }
       return
     }
-    scanInline(text, from, decos, markerTo)
+
+    // callout 的正文行：前缀已隐藏，行内语法照常渲染
+    decos.push(Decoration.replace({}).range(from, from + prefixLen))
+    scanInline(text, from, decos, prefixLen)
+    return
+  }
+
+  // --- 普通引用：按块合并成一个盒子 ---
+  const quote = text.match(QUOTE_PREFIX_RE)
+  if (quote) {
+    const prefixLen = quote[0].length
+    const depth = Math.max(1, (quote[2].match(/>/g) || []).length)
+    let role = ''
+    if (quoteBlock) {
+      if (line.number === quoteBlock.start) role += ' cm-md-quote-first'
+      if (line.number === quoteBlock.end) role += ' cm-md-quote-last'
+    }
+    decos.push(
+      Decoration.line({
+        class: `cm-md-quote-line${role}`,
+        attributes: {
+          style: `padding-left:${6 + (depth - 1) * 16}px`,
+          'data-quote-depth': String(depth)
+        }
+      }).range(from)
+    )
+    decos.push(Decoration.replace({}).range(from, from + prefixLen))
+    scanInline(text, from, decos, prefixLen)
     return
   }
 
@@ -167,7 +264,7 @@ export function appendCodeBlock (state, block, decos, cursorIn, tokenCache) {
   for (let n = block.start; n <= block.end; n++) {
     const line = state.doc.line(n)
     const role = n === block.start
-      ? 'cm-md-code-first'
+      ? `cm-md-code-first${cursorIn ? ' cm-md-code-editing' : ''}`
       : (n === block.end ? 'cm-md-code-last' : 'cm-md-code-mid')
     const attributes = n === block.start
       ? { 'data-code-lang': block.lang || 'text' }

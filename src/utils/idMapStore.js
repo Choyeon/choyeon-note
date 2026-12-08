@@ -11,7 +11,7 @@
 //
 // 三条硬边界（引入本模块就是为了把它们收在一处，别处都不要再开口子）：
 //   ① **绝不写用户的 .md**。映射表住 app.getPath('userData')，与笔记库物理隔离。
-//      用户的 Markdown 会被 Obsidian / git / 别的编辑器读写，往里塞应用私有字段
+//      用户的 Markdown 会被其他编辑器 / git 读写，往里塞应用私有字段
 //      等于把实现细节泄漏进用户资产，同步时还会制造无意义 diff。
 //   ② **真相源唯一**。Electron 下只有 userData/note-id-map.json 是真的；
 //      localStorage 分支只在「没有 electronAPI」（浏览器预览 / 单测）时兜底，

@@ -2242,18 +2242,19 @@ html.electron-app #app {
 .markdown-body ol {
   padding-left: 1.5em;
 }
+/* Tailwind preflight 会把 ul/ol 的 list-style 重置成 none，阅读视图此前因此
+   完全没有项目符号与序号（实时预览却画了标记），两边一对就露馅。这里补回来，
+   并把带原生复选框的任务项排除掉（否则圆点与勾选框同时出现）。 */
+.markdown-body ul { list-style: disc; }
+.markdown-body ol { list-style: decimal; }
+.markdown-body ul ul { list-style: circle; }
+.markdown-body ol ol { list-style: lower-alpha; }
+.markdown-body li:has(> input[type='checkbox']) { list-style: none; }
 .markdown-body li + li {
   margin-top: 2px;
 }
 .markdown-body li::marker {
   color: var(--color-text-tertiary);
-}
-.markdown-body blockquote {
-  padding: 0.6em 1em;
-  border-left: 3px solid var(--color-border);
-  background: var(--color-bg-secondary);
-  border-radius: 0 8px 8px 0;
-  color: var(--color-text-body);
 }
 .markdown-body blockquote > * + * {
   margin-top: 0.5em;
@@ -2429,7 +2430,7 @@ a.wikilink.is-unresolved::after {
 }
 
 /* 嵌入块 */
-.obsidian-embed {
+.md-embed {
   margin: 12px 0;
   padding: 10px 12px;
   border-radius: 10px;
@@ -2439,16 +2440,16 @@ a.wikilink.is-unresolved::after {
   transition: border-color 0.15s ease, background 0.15s ease;
   cursor: pointer;
 }
-.obsidian-embed:hover {
+.md-embed:hover {
   border-color: var(--color-primary);
   background: var(--color-primary-surface);
 }
-.obsidian-embed.is-unresolved {
+.md-embed.is-unresolved {
   border-style: dashed;
   border-color: var(--state-warning);
   background: var(--color-warning-surface);
 }
-.obsidian-embed-title {
+.md-embed-title {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2457,7 +2458,7 @@ a.wikilink.is-unresolved::after {
   color: var(--color-text-primary);
   margin-bottom: 4px;
 }
-.obsidian-embed-placeholder {
+.md-embed-placeholder {
   font-size: 12.5px;
   padding: 6px 0 2px;
 }
@@ -2471,7 +2472,7 @@ a.wikilink.is-unresolved::after {
 }
 
 /* Callouts */
-.obsidian-callout {
+.md-callout {
   margin: 14px 0;
   border-radius: 10px;
   overflow: hidden;
@@ -2550,10 +2551,10 @@ a.wikilink.is-unresolved::after {
   --callout-accent: var(--color-accent);
 }
 
-.obsidian-callout {
+.md-callout {
   border-left: 4px solid var(--callout-accent, var(--color-primary));
 }
-.obsidian-callout .callout-header {
+.md-callout .callout-header {
   background: color-mix(in srgb, var(--callout-accent, var(--color-primary)) 12%, transparent);
   color: var(--callout-accent, var(--color-primary));
 }

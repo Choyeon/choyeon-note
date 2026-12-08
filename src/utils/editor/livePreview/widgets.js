@@ -33,7 +33,7 @@ class CheckboxWidget extends WidgetType {
       event.stopPropagation()
       const line = view.state.doc.lineAt(this.pos)
       const text = line.text
-      const match = text.match(/^(\s*)([-*+])(\s+)\[([ xX])\]/)
+      const match = text.match(/^(\s*)([-*+]|\d{1,9}[.)])(\s+)\[([ xX])\]/)
       if (!match) return
       const bracketStart = line.from + match[1].length + match[2].length + match[3].length
       const next = this.checked ? ' ' : 'x'
@@ -69,24 +69,70 @@ class HrWidget extends WidgetType {
 }
 
 class ListBulletWidget extends WidgetType {
-  constructor(kind, order) {
+  constructor(kind, order, delimiter = '', level = 0) {
     super()
     this.kind = kind
     this.order = order
+    this.delimiter = delimiter
+    this.level = level
   }
 
   eq(other) {
-    return other.kind === this.kind && other.order === this.order
+    return other.kind === this.kind &&
+      other.order === this.order &&
+      other.delimiter === this.delimiter &&
+      other.level === this.level
   }
 
   toDOM() {
     const el = document.createElement('span')
     el.className = 'cm-md-list-marker'
-    el.textContent = this.kind === 'ordered' ? `${this.order}.` : '•'
+    if (this.kind === 'ordered') {
+      // 有序列表保留源码里的分隔符（`1.` / `1)`），不要统一改写成点号
+      el.textContent = `${this.order}${this.delimiter || '.'}`
+    } else {
+      // 层级换符号：与阅读视图的 disc / circle / square 对齐
+      el.textContent = this.level >= 2 ? '▪' : (this.level === 1 ? '◦' : '•')
+    }
     return el
   }
 
   ignoreEvent() {
+    return true
+  }
+}
+
+/**
+ * callout 头行：把 `[!type]` 与折叠符号换成与阅读视图同款的圆形图标。
+ * 标题为空时兜底显示类型名，避免渲染出一条只有图标、没有标题的横条。
+ */
+class CalloutHeadWidget extends WidgetType {
+  constructor (type, fallbackTitle) {
+    super()
+    this.type = type
+    this.fallbackTitle = fallbackTitle || ''
+  }
+
+  eq (other) {
+    return other.type === this.type && other.fallbackTitle === this.fallbackTitle
+  }
+
+  toDOM () {
+    const fragment = document.createDocumentFragment()
+    const icon = document.createElement('span')
+    icon.className = 'cm-md-callout-icon'
+    icon.setAttribute('data-callout-icon', this.type)
+    fragment.appendChild(icon)
+    if (this.fallbackTitle) {
+      const title = document.createElement('span')
+      title.className = 'cm-md-callout-title'
+      title.textContent = this.fallbackTitle
+      fragment.appendChild(title)
+    }
+    return fragment
+  }
+
+  ignoreEvent () {
     return true
   }
 }
@@ -109,6 +155,9 @@ class TableWidget extends WidgetType {
   }
 
   toDOM () {
+    const wrap = document.createElement('div')
+    wrap.className = 'cm-md-table-wrap'
+
     const table = document.createElement('table')
     table.className = 'cm-md-table'
 
@@ -139,7 +188,8 @@ class TableWidget extends WidgetType {
       }
       table.appendChild(tbody)
     }
-    return table
+    wrap.appendChild(table)
+    return wrap
   }
 
   ignoreEvent () {
@@ -148,7 +198,7 @@ class TableWidget extends WidgetType {
 }
 
 // ---------------------------------------------------------------------------
-// 嵌入 / 图片：与阅读视图的 .obsidian-embed / img 对齐
+// 嵌入 / 图片：与阅读视图的 .md-embed / img 对齐
 // ---------------------------------------------------------------------------
 
 class EmbedWidget extends WidgetType {
@@ -213,6 +263,7 @@ export {
   CheckboxWidget,
   HrWidget,
   ListBulletWidget,
+  CalloutHeadWidget,
   TableWidget,
   EmbedWidget,
   ImageWidget

@@ -729,7 +729,7 @@ export const useNoteStore = defineStore('note', () => {
   })
 
   // =========================================================================
-  // Obsidian 风格链接图
+  // 所见即所得链接图
   // 走索引缓存：snapshots 与直接 buildLinkGraph(notes) 结果等价
   // （tests/noteIndex.test.js 逐方法断言），但每次编辑只重解析被改的那一篇。
   // =========================================================================
@@ -1329,7 +1329,7 @@ export const useNoteStore = defineStore('note', () => {
   /**
    * 重命名笔记时同步改写其它笔记里的 [[旧标题]]。
    *
-   * 不做这一步，重命名之后所有指向它的内链瞬间变死链（Obsidian 的标准行为）。
+   * 不做这一步，重命名之后所有指向它的内链瞬间变死链（主流笔记应用的标准行为）。
    *
    * 为什么内部写盘必须 **await**：原来是 fire-and-forget，调用方拿到的 changed
    * 只是一个「打算改几篇」的数字，写没写成功无从知晓 —— 磁盘只读时用户以为改好了，
@@ -2601,7 +2601,7 @@ export const useNoteStore = defineStore('note', () => {
     saveNoteToFile,
     createNewNoteFile,
     resetConfig,
-    // ===== Obsidian 功能方法（之前已实现但漏导出，导致调用方静默失败）=====
+    // ===== 扩展功能方法（之前已实现但漏导出，导致调用方静默失败）=====
     getBacklinks,
     getOutgoing,
     getUnresolved,

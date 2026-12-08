@@ -419,7 +419,7 @@ export function useEditor(options = {}) {
     snip('> [!warning] ${1:标题}\n> ${2:内容}', { label: '> [!warning] 警告框', type: 'text', detail: 'callout' })
   ]
 
-  function obsidianAutocomplete(ctx) {
+  function markdownAutocomplete(ctx) {
     const prop = scanPropertyPrefix(ctx)
     if (prop) {
       return prop.kind === 'key'
@@ -463,7 +463,7 @@ export function useEditor(options = {}) {
   // Mod+Click 打开双链；单击渲染态链接（[text](url) / 裸 URL）打开外部浏览器
   // -------------------------------------------------------------------------
   function wikilinkClickHandler(event, viewArg) {
-    // 渲染态链接：Obsidian 行为 —— 单击即在系统浏览器打开
+    // 渲染态链接：主流编辑器行为 —— 单击即在系统浏览器打开
     const linkEl = event.target?.closest?.('.cm-md-link, .cm-md-bare-url')
     if (linkEl) {
       const href = linkEl.getAttribute('data-md-href')
@@ -543,8 +543,13 @@ export function useEditor(options = {}) {
     return bindings
   }
 
+  /** 当前是否深色主题。主题与实时预览的高亮都要按这个值重配置。 */
+  function themeIsDark () {
+    return options.isDark?.() ?? document.documentElement.getAttribute('data-theme') === 'dark'
+  }
+
   function createExtensions() {
-    const isDark = options.isDark?.() ?? document.documentElement.getAttribute('data-theme') === 'dark'
+    const isDark = themeIsDark()
     const hotkeyBindings = buildHotkeyBindings()
     const hotkeyKeys = hotkeyBindings.map(b => b.key)
     // 双链目标是否存在：与阅读视图共用 noteStore 的解析器，否则实时预览里的
@@ -585,9 +590,9 @@ export function useEditor(options = {}) {
       indentUnit.of('  '),
       options.placeholder?.() ? cmPlaceholder(options.placeholder()) : [],
 
-      // ---- Obsidian 能力 ----
+      // ---- Markdown 扩展能力 ----
       autocompletion({
-        override: [obsidianAutocomplete, slashAutocomplete],
+        override: [markdownAutocomplete, slashAutocomplete],
         activateOnTyping: true,
         maxRenderedOptions: 30,
         icons: false
@@ -643,7 +648,7 @@ export function useEditor(options = {}) {
       EditorView.editable.of(!options.readOnly),
       wrapCompartment.of(options.wordWrap?.() === false ? [] : EditorView.lineWrapping),
       lineNumbersCompartment.of(options.showLineNumbers?.() ? lineNumbers() : []),
-      themeCompartment.of(getEditorTheme(isDark))
+      themeCompartment.of(getEditorTheme(isDark, { livePreview: livePreview.value }))
     ]
 
     return extensions
@@ -669,7 +674,9 @@ export function useEditor(options = {}) {
   function reconfigureTheme(isDark) {
     if (!view.value) return
     view.value.dispatch({
-      effects: themeCompartment.reconfigure(getEditorTheme(isDark))
+      effects: themeCompartment.reconfigure(
+        getEditorTheme(isDark, { livePreview: livePreview.value })
+      )
     })
   }
 
@@ -718,7 +725,16 @@ export function useEditor(options = {}) {
     settingsWatchStops.push(
       watch(livePreview, () => {
         if (!view.value) return
-        view.value.dispatch({ effects: toggleLivePreview.of(true) })
+        // 实时预览不只是隐藏语法标记：语法高亮也要换一套（结构类 tag 会让文字
+        // 二次上色 / 二次放大），因此这里同时重配置主题 compartment。
+        view.value.dispatch({
+          effects: [
+            toggleLivePreview.of(true),
+            themeCompartment.reconfigure(
+              getEditorTheme(themeIsDark(), { livePreview: livePreview.value })
+            )
+          ]
+        })
         view.value.requestMeasure()
       }),
       watch(spellEnabled, () => forceRefreshSpell())

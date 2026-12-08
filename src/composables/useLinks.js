@@ -1,5 +1,5 @@
 // ============================================================================
-// useLinks.js —— 纯函数的 Obsidian 风格链接 / frontmatter / tag 解析层
+// useLinks.js —— 纯函数的 所见即所得链接 / frontmatter / tag 解析层
 // 契约：所有导出函数均 (input, ctx?) => output，可单测、可复用。
 // ============================================================================
 
@@ -83,7 +83,7 @@ function unquote (s) {
   if (s.length >= 2 && s[0] === s[s.length - 1] && (s[0] === '"' || s[0] === "'")) {
     return s.slice(1, -1)
   }
-  // 布尔 & 数字 简单推断（Obsidian Properties 偏好）
+  // 布尔 & 数字 简单推断（Properties 常见偏好）
   if (s === 'true') return true
   if (s === 'false') return false
   if (/^-?\d+(\.\d+)?$/.test(s)) return Number(s)

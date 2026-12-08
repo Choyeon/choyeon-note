@@ -30,7 +30,7 @@
           <button
             class="segment-btn"
             :class="{ active: editorMode === 'live' }"
-            title="实时预览模式（Obsidian 风格）"
+            title="实时预览模式"
             @click="setMode('live')"
           >
             <Zap class="w-[18px] h-[18px]" />
@@ -87,7 +87,7 @@
     <!-- ================= 主体：编辑 / 实时 / 预览 + 右栏 ================= -->
     <div class="flex-1 min-h-0 flex overflow-hidden">
       <!-- edit / live 共用同一个 CodeMirror 实例：
-           live 只是把装饰层打开（Obsidian 方案），底层始终是同一份文档，
+           live 只是把装饰层打开（装饰层方案），底层始终是同一份文档，
            因此「实时编辑」与「源码编辑」「预览」三模式看到的内容永远一致，
            撤销栈、光标位置、搜索、补全在模式切换间全部保留。 -->
       <div

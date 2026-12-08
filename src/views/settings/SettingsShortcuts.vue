@@ -229,7 +229,7 @@ const recordError = ref('')
 const notice = ref('')
 /** 'ok' 用主色底，'warn' 用中性底 —— 不新增色值，只切换现有变量 */
 const noticeLevel = ref('ok')
-/** 仅看已修改（对标 Obsidian 的漏斗过滤） */
+/** 仅看已修改（对标主流笔记应用 的漏斗过滤） */
 const onlyModified = ref(false)
 /** 录制期实时预览：已捕获按键的标签数组 */
 const recordingPreview = ref([])

@@ -44,7 +44,12 @@ describe('编辑器三视图一致性', () => {
   })
 
   it('任务项不再同时出现圆点与勾选框', () => {
-    expect(themes).toMatch(/cm-md-task-line \.cm-md-list-marker/)
+    // 任务行现在整段换成 CheckboxWidget（圆点连 widget 都不再生成），
+    // 因此断言的是「列表分支对 task 行不生效」而不是一条隐藏圆点的 CSS。
+    const blocks = read('utils/editor/livePreview/blocks.js')
+    expect(blocks).toMatch(/CheckboxWidget/)
+    expect(blocks).toMatch(/const task = text\.match\(TASK_RE\)/)
+    expect(blocks).not.toMatch(/cm-md-task-line \.cm-md-list-marker/)
   })
 
   it('预览端勾选框与实时预览同款（主色强调 + 15px）', () => {

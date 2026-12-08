@@ -4,20 +4,21 @@ import { EMPTY_MAP, buildForLine, appendCodeBlock, buildTableDecorations } from 
 import {
   collectCodeBlocks,
   collectCalloutBlocks,
+  collectQuoteBlocks,
   collectFrontmatterLines,
   collectActiveLines,
   activeLinesIntersect
 } from './scan.js'
 
 /**
- * Obsidian 风格「实时预览」装饰层。
+ * 所见即所得「实时预览」装饰层。
  *
  * 为什么不用 contenteditable 自己渲染（项目旧实现）：
  * 旧方案用 div[contenteditable] 承接渲染结果，再 htmlToMarkdown 反向序列化回源码，
  * 往返过程中必然丢失 / 变形（表格、嵌套列表、代码块缩进、callout），导致
  * 「实时编辑」和「预览」永远对不齐。
  *
- * 这里的做法与 Obsidian 官方一致：底层始终是 CodeMirror 的纯文本文档，
+ * 这里的做法与主流编辑器一致：底层始终是 CodeMirror 的纯文本文档，
  * 仅在渲染层用 Decoration.replace 隐藏语法标记、用 Decoration.mark 给内容加类。
  * 于是：
  *  - 光标所在行/选区行保持源码原样，随时可以编辑语法本身；
@@ -112,6 +113,12 @@ export function createLivePreviewPlugin(getEnabled) {
           visibleLineRanges
         )
 
+        // 普通引用同样是跨行块：整块要拼成一个盒子（背景连续、只有首尾圆角）
+        const quoteByLine = indexVisibleBlockLines(
+          collectQuoteBlocks(state),
+          visibleLineRanges
+        )
+
         // 表格由 StateField 负责（block widget 不允许来自 plugin），
         // 这里只取它的行号索引：命中则整块跳过，避免重复装饰
         const tableByLine = view.state.field(livePreviewTables, false)?.byLine || EMPTY_MAP
@@ -165,7 +172,7 @@ export function createLivePreviewPlugin(getEnabled) {
             if (frontmatterLines.has(line.number)) {
               decos.push(Decoration.line({ class: 'cm-md-raw-block' }).range(line.from))
             } else {
-              buildForLine(state, line, decos, activeLines, calloutByLine.get(line.number))
+              buildForLine(state, line, decos, activeLines, calloutByLine.get(line.number), quoteByLine.get(line.number))
             }
             if (line.to >= to) break
             pos = line.to + 1
@@ -209,6 +216,7 @@ export {
 export {
   collectTables,
   collectCodeBlocks,
+  collectQuoteBlocks,
   collectFrontmatterLines,
   collectCalloutBlocks,
   collectActiveLines,
@@ -238,6 +246,7 @@ export {
   HrWidget,
   ListBulletWidget,
   CheckboxWidget,
+  CalloutHeadWidget,
   TableWidget,
   EmbedWidget,
   ImageWidget

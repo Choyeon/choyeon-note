@@ -6,7 +6,8 @@ import {
   alignsFromDelimiter,
   renderInlineHtml,
   tokenizeHighlight,
-  collectCalloutBlocks
+  collectCalloutBlocks,
+  collectQuoteBlocks
 } from '../src/utils/editor/livePreview.js'
 
 const stateOf = (text) => EditorState.create({ doc: text })
@@ -134,31 +135,24 @@ describe('live preview: callout 分块', () => {
   })
 })
 
-describe('live preview: callout 分块', () => {
-  it('头行 + 后续连续的 > 行算同一块', () => {
-    const blocks = collectCalloutBlocks(
-      stateOf('> [!note] 标题\n> 正文一\n> 正文二\n\n普通段落')
-    )
-    expect(blocks).toEqual([{ start: 1, end: 3, type: 'note' }])
+describe('live preview: 引用分块', () => {
+  it('连续的 > 行属于同一块', () => {
+    const blocks = collectQuoteBlocks(stateOf('> 一\n> 二\n> 三\n\n正文'))
+    expect(blocks).toEqual([{ start: 1, end: 3 }])
   })
 
-  it('类型大小写不敏感', () => {
-    expect(collectCalloutBlocks(stateOf('> [!WARNING]- 注意'))[0].type).toBe('warning')
+  it('空行 / 普通段落会终止引用块', () => {
+    expect(collectQuoteBlocks(stateOf('> 一\n\n> 二')).map(b => b.end)).toEqual([1, 3])
+    expect(collectQuoteBlocks(stateOf('> 一\n正文'))).toEqual([{ start: 1, end: 1 }])
   })
 
-  it('空行会终止 callout 块', () => {
-    expect(collectCalloutBlocks(stateOf('> [!tip] T\n\n> 引用')).map(b => b.end)).toEqual([1])
+  it('callout 也属于引用块，块边界一致', () => {
+    const blocks = collectQuoteBlocks(stateOf('> [!note] T\n> 正文\n\n> 另一段引用'))
+    expect(blocks).toEqual([{ start: 1, end: 2 }, { start: 4, end: 4 }])
   })
 
-  it('普通引用不产生 callout 块', () => {
-    expect(collectCalloutBlocks(stateOf('> 只是引用\n> 第二行'))).toEqual([])
-  })
-
-  it('多个 callout 各自成块', () => {
-    const blocks = collectCalloutBlocks(stateOf('> [!tip] A\n> a\n\n> [!danger] B'))
-    expect(blocks).toEqual([
-      { start: 1, end: 2, type: 'tip' },
-      { start: 4, end: 4, type: 'danger' }
-    ])
+  it('最多允许 3 个前导空格（与 CommonMark 一致）', () => {
+    expect(collectQuoteBlocks(stateOf('   > 缩进引用'))).toEqual([{ start: 1, end: 1 }])
+    expect(collectQuoteBlocks(stateOf('    > 四空格是代码块'))).toEqual([])
   })
 })

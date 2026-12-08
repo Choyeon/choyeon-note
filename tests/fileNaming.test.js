@@ -146,7 +146,7 @@ describe('dedupeFileName', () => {
     expect(dedupeFileName('a.md')).toBe('a.md')
   })
 
-  it('冲突时序号加在扩展名之前（对标 Obsidian 的空格 + 序号）', () => {
+  it('冲突时序号加在扩展名之前（空格 + 序号）', () => {
     expect(dedupeFileName('a.md', new Set(['a.md']))).toBe('a 1.md')
     expect(dedupeFileName('a.md', new Set(['a.md', 'a 1.md']))).toBe('a 2.md')
     expect(dedupeFileName('a.md', new Set(['a.md', 'a 1.md', 'a 2.md']))).toBe('a 3.md')

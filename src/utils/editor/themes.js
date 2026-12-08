@@ -247,20 +247,50 @@ function buildCalloutRules() {
 }
 
 const mdDecorationsTheme = EditorView.theme({
-  // ---- 标题（字号/字重/间距与 .markdown-body h1~h6 一致）----
+  // ---- 标题（字号与 .markdown-body h1~h6 完全同源）----
+  // 间距必须用 padding 而不是 margin：CodeMirror 用元素的 offsetHeight 建立
+  // 行高映射，margin 不计入高度，会导致光标定位与滚动位置逐行漂移。
   '.cm-line.cm-md-heading': {
     fontFamily: 'var(--font-title)',
     fontWeight: '600',
     color: 'var(--color-text-primary)',
-    lineHeight: '1.3',
-    letterSpacing: '-0.3px'
+    lineHeight: '1.3'
   },
-  '.cm-line.cm-md-h1': { fontSize: '1.86em', marginTop: '1.6em', marginBottom: '0.5em' },
-  '.cm-line.cm-md-h2': { fontSize: '1.53em', marginTop: '1.6em', marginBottom: '0.5em' },
-  '.cm-line.cm-md-h3': { fontSize: '1.27em', marginTop: '1.6em', marginBottom: '0.5em' },
-  '.cm-line.cm-md-h4': { fontSize: '1.07em', marginTop: '1.6em', marginBottom: '0.5em' },
-  '.cm-line.cm-md-h5': { fontSize: '0.93em', marginTop: '1.6em', marginBottom: '0.5em' },
-  '.cm-line.cm-md-h6': { fontSize: '0.87em', marginTop: '1.6em', marginBottom: '0.5em', color: 'var(--color-text-secondary)' },
+  '.cm-line.cm-md-h1': {
+    fontSize: '1.86em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))'
+  },
+  '.cm-line.cm-md-h2': {
+    fontSize: '1.53em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))'
+  },
+  '.cm-line.cm-md-h3': {
+    fontSize: '1.27em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))'
+  },
+  '.cm-line.cm-md-h4': {
+    fontSize: '1.07em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))'
+  },
+  '.cm-line.cm-md-h5': {
+    fontSize: '0.93em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))'
+  },
+  '.cm-line.cm-md-h6': {
+    fontSize: '0.87em',
+    paddingTop: 'calc(1em * var(--editor-zoom, 1))',
+    paddingBottom: 'calc(0.5em * var(--editor-zoom, 1))',
+    color: 'var(--color-text-secondary)'
+  },
+  // ---- 空行 ----
+  // 阅读视图不渲染空行；编辑器里空行是真实一行。压到 0.45 倍行高既保留
+  // 可点击的光标位，又不会在每个段落之间多出一整行。
+  '.cm-line.cm-md-blank': { lineHeight: '0.45' },
   // ---- 行内强调 ----
   // 加粗只改字重：颜色继承所在行，才能与阅读视图里 strong 的表现一致
   '.cm-md-strong': { fontWeight: '700' },
@@ -329,32 +359,53 @@ const mdDecorationsTheme = EditorView.theme({
     fontWeight: '500'
   },
   // ---- 列表 / 任务 ----
-  '.cm-line.cm-md-list-line': { paddingLeft: '6px' },
+  // 缩进由行内 style 的 padding-left 承担（按层级 22px 递增），标记符已被
+  // widget 替换掉，因此这里只负责颜色与对齐。
+  '.cm-line.cm-md-list-line': { color: 'var(--color-text-body)' },
   '.cm-md-list-marker': {
     color: 'var(--color-text-tertiary)',
-    fontWeight: '600',
+    fontWeight: '400',
     display: 'inline-block',
-    minWidth: '1.1em'
+    minWidth: '1.1em',
+    marginRight: '2px',
+    fontVariantNumeric: 'tabular-nums'
   },
-  '.cm-line.cm-md-task-line': { paddingLeft: '2px' },
-  // 任务清单已经有勾选框，再挂一个圆点既重复又和阅读视图不一致（那边没有圆点）
-  '.cm-line.cm-md-task-line .cm-md-list-marker': { opacity: '0', minWidth: '0', width: '0' },
-  '.cm-md-checkbox-wrap': { display: 'inline-flex', alignItems: 'center', marginRight: '2px', verticalAlign: 'middle' },
+  '.cm-line.cm-md-task-line': { color: 'var(--color-text-body)' },
+  // 任务行的圆点已被 CheckboxWidget 整体替换，这里只需保证勾选框与文字对齐；
+  // 间距对齐阅读视图 input[type=checkbox] 的 margin-right: 6px
+  '.cm-md-checkbox-wrap': {
+    display: 'inline-flex',
+    alignItems: 'center',
+    marginRight: '6px',
+    verticalAlign: 'middle'
+  },
   '.cm-md-checkbox': {
     width: '15px',
     height: '15px',
+    margin: '0',
     accentColor: 'var(--color-primary)',
     cursor: 'pointer'
   },
-  // ---- 引用：对齐 .markdown-body blockquote ----
+  // ---- 引用：整块拼成一个盒子，对齐 .markdown-body blockquote ----
+  // 每行都是独立的 .cm-line，所以上下的呼吸位只在首行 / 末行加，
+  // 中间行纵向 0：否则多行引用会变成一格一格的横条，行间露出缝。
   '.cm-line.cm-md-quote-line': {
-    padding: '0.6em 1em',
-    borderLeft: '3px solid var(--color-border)',
-    background: 'var(--color-bg-secondary)',
-    borderRadius: '0 8px 8px 0',
+    padding: '0 14px',
+    borderLeft: '3px solid var(--color-primary)',
+    background: 'var(--color-primary-surface)',
     color: 'var(--color-text-body)'
   },
-  // ---- callout：对齐 .obsidian-callout（4px accent 左边框 / 10px 圆角 / secondary 底）----
+  '.cm-line.cm-md-quote-line.cm-md-quote-first': {
+    paddingTop: '0.7em',
+    borderTopLeftRadius: '10px',
+    borderTopRightRadius: '10px'
+  },
+  '.cm-line.cm-md-quote-line.cm-md-quote-last': {
+    paddingBottom: '0.7em',
+    borderBottomLeftRadius: '10px',
+    borderBottomRightRadius: '10px'
+  },
+  // ---- callout：对齐 .md-callout（4px accent 左边框 / 10px 圆角 / secondary 底）----
   '.cm-line.cm-md-callout': {
     borderLeftWidth: '4px',
     borderLeftColor: 'var(--callout-accent, var(--color-primary))',
@@ -378,6 +429,25 @@ const mdDecorationsTheme = EditorView.theme({
     color: 'var(--callout-accent, var(--color-primary))'
   },
   '.cm-md-callout-title': { fontWeight: '600' },
+  // callout 图标：与阅读视图 .callout-icon 同款（圆形 accent 底 + 白色短横）
+  '.cm-md-callout-icon': {
+    display: 'inline-block',
+    width: '16px',
+    height: '16px',
+    borderRadius: '50%',
+    background: 'var(--callout-accent, var(--color-primary))',
+    marginRight: '6px',
+    verticalAlign: '-3px'
+  },
+  '.cm-md-callout-icon::before': {
+    content: "''",
+    display: 'block',
+    width: '8px',
+    height: '2px',
+    background: '#fff',
+    borderRadius: '2px',
+    margin: '7px auto'
+  },
   ...buildCalloutRules(),
   // ---- 表格：与 .markdown-body table / th / td 逐一对应 ----
   '.cm-md-table': {
@@ -387,8 +457,13 @@ const mdDecorationsTheme = EditorView.theme({
     overflow: 'hidden',
     fontSize: 'calc(14px * var(--editor-zoom, 1))',
     boxShadow: 'var(--shadow-xs)',
-    margin: '0.85em 0',
+    // 表格是块级 widget，margin 不进 offsetHeight；留白放到外层包裹元素上
+    margin: '0',
     color: 'var(--color-text-primary)'
+  },
+  '.cm-md-table-wrap': {
+    display: 'block',
+    padding: 'calc(8px * var(--editor-zoom, 1)) 0'
   },
   '.cm-md-table th, .cm-md-table td': {
     padding: '8px 12px',
@@ -447,17 +522,21 @@ const mdDecorationsTheme = EditorView.theme({
     color: 'var(--color-text-tertiary)',
     fontFamily: 'var(--font-mono)'
   },
+  // 光标在块内时围栏行本身就显示 ```lang，角标再显示一次就成了重复信息
+  '.cm-line.cm-md-code-first.cm-md-code-editing::before': { content: 'none' },
   '.cm-line.cm-md-code-fence': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
   '.cm-md-code-lang': { color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
   '.cm-line.cm-md-raw-block': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
   // 注：`.cm-md-frontmatter-fence` 已随 buildForLine 里那段 frontmatter 分支一起移除 ——
   // frontmatter 整段现在由 collectFrontmatterLines 负责，统一走 .cm-md-raw-block。
-  // 与 .markdown-body hr 同款：1px 实色条（用 height+background，不用 border-top）
+  // 与 .markdown-body hr 同款：1px 实色条。
+  // 上下留白必须算进元素自身高度（height），不能用 margin —— 见标题处的说明。
   '.cm-md-hr': {
     border: 'none',
-    height: '1px',
-    background: 'var(--color-border)',
-    margin: '1.5em 0'
+    height: 'calc(20px * var(--editor-zoom, 1))',
+    margin: '0',
+    background:
+      'linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--color-border) calc(50% - 0.5px), var(--color-border) calc(50% + 0.5px), transparent calc(50% + 0.5px))'
   },
   // ---- 嵌入 / 图片 ----
   '.cm-md-embed': {
@@ -517,7 +596,7 @@ function buildHighlightStyle(specs) {
   return HighlightStyle.define(valid)
 }
 
-const lightHighlightStyle = buildHighlightStyle([
+const LIGHT_HIGHLIGHT_SPECS = [
   { tag: () => t.heading1, color: '#202124', fontWeight: '700', fontSize: '2em' },
   { tag: () => t.heading2, color: '#202124', fontWeight: '700', fontSize: '1.5em' },
   { tag: () => t.heading3, color: '#202124', fontWeight: '600', fontSize: '1.25em' },
@@ -553,9 +632,9 @@ const lightHighlightStyle = buildHighlightStyle([
   { tag: () => t.name, color: '#4a90d9' },
   { tag: () => t.contentSeparator, color: '#dadce0' },
   { tag: () => t.macroName, color: '#a142f4' }
-])
+]
 
-const darkHighlightStyle = buildHighlightStyle([
+const DARK_HIGHLIGHT_SPECS = [
   { tag: () => t.heading1, color: '#e8eaed', fontWeight: '700', fontSize: '2em' },
   { tag: () => t.heading2, color: '#e8eaed', fontWeight: '700', fontSize: '1.5em' },
   { tag: () => t.heading3, color: '#e8eaed', fontWeight: '600', fontSize: '1.25em' },
@@ -591,12 +670,50 @@ const darkHighlightStyle = buildHighlightStyle([
   { tag: () => t.name, color: '#8ab4f8' },
   { tag: () => t.contentSeparator, color: '#3c4043' },
   { tag: () => t.macroName, color: '#c58af9' }
-])
+]
 
-export function getEditorTheme(isDark) {
+/**
+ * 实时预览里，Markdown 结构本身由装饰层（Decoration + CSS 类）负责呈现，
+ * 语法高亮不该再插一层：否则同一段文字会被上两次色、两次字号。
+ *
+ * 历史表现（都是这一条引起的，改之前先看这里）：
+ *   - `t.heading1` 的 2em 叠在 `.cm-md-h1` 的 1.86em 上 → H1 实际放大到 3.7em；
+ *   - `t.list` 把整段列表文字染成链接蓝；
+ *   - `t.monospace` 把行内代码染红，和阅读视图的主色 code 对不上；
+ *   - `t.link` 再叠一层下划线，链接出现双线。
+ *
+ * 因此实时预览只保留**代码 token** 的高亮（关键字 / 字符串 / 数字…），
+ * 结构类 tag 一律不参与。
+ */
+const MARKDOWN_STRUCTURE_TAGS = [
+  t.heading1, t.heading2, t.heading3, t.heading4, t.heading5, t.heading6,
+  t.strong, t.emphasis, t.strikethrough,
+  t.link, t.url, t.monospace, t.codeBlock,
+  t.list, t.quote, t.contentSeparator, t.processingInstruction
+]
+
+function buildLiveHighlightStyle (specs) {
+  return buildHighlightStyle(specs.filter((spec) => {
+    try {
+      return !MARKDOWN_STRUCTURE_TAGS.includes(spec.tag())
+    } catch {
+      return true
+    }
+  }))
+}
+
+const lightHighlightStyle = buildHighlightStyle(LIGHT_HIGHLIGHT_SPECS)
+const darkHighlightStyle = buildHighlightStyle(DARK_HIGHLIGHT_SPECS)
+const lightLiveHighlightStyle = buildLiveHighlightStyle(LIGHT_HIGHLIGHT_SPECS)
+const darkLiveHighlightStyle = buildLiveHighlightStyle(DARK_HIGHLIGHT_SPECS)
+
+export function getEditorTheme(isDark, { livePreview = false } = {}) {
+  const highlight = isDark
+    ? (livePreview ? darkLiveHighlightStyle : darkHighlightStyle)
+    : (livePreview ? lightLiveHighlightStyle : lightHighlightStyle)
   const base = isDark
-    ? [darkTheme, syntaxHighlighting(darkHighlightStyle)]
-    : [lightTheme, syntaxHighlighting(lightHighlightStyle)]
+    ? [darkTheme, syntaxHighlighting(highlight)]
+    : [lightTheme, syntaxHighlighting(highlight)]
   // 注意顺序：styleModules 会被 reverse 后写入样式表（见 mdDecorationsDarkTheme 注释），
   // 因此深色覆盖必须排在 mdDecorationsTheme **之前**才能真正覆盖它。
   return isDark

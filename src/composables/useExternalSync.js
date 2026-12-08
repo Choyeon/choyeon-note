@@ -201,7 +201,7 @@ export function describeRemovedDirty (entry) {
 /**
  * 默认「是不是笔记文件」判定：读 `constants/noteFile.js` 的白名单。
  *
- * 渲染侧唯一来源就在那儿；`.canvas` 这类 Obsidian 附件在这里被挡掉，计入 ignored，
+ * 渲染侧唯一来源就在那儿；`.canvas` 这类 外部附件在这里被挡掉，计入 ignored，
  * 一次库变更都不会触发。
  *
  * @param {unknown} path 路径

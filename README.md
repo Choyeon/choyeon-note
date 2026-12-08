@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/Choyeon/choyeon-note?label=Release)](https://github.com/Choyeon/choyeon-note/releases)
 
-**Choyeon Note** 是一款基于 Tauri 2 与 Vue 3 的桌面 Markdown 笔记应用。它以你选择的本地目录作为笔记库，提供 CodeMirror 6 编辑器、Obsidian 风格的双向链接与本地文件管理能力——**笔记就是你目录里的 `.md` 文件，永远不锁死在任何数据库里**。
+**Choyeon Note** 是一款基于 Tauri 2 与 Vue 3 的桌面 Markdown 笔记应用。它以你选择的本地目录作为笔记库，提供 CodeMirror 6 编辑器、双向链接与本地文件管理能力——**笔记就是你目录里的 `.md` 文件，永远不锁死在任何数据库里**。
 
 > 想要先看看长什么样？往下翻就是实拍界面预览 👇
 
@@ -54,8 +54,8 @@
 
 ## ✨ 为什么选择 Choyeon Note
 
-- **文件即笔记**：直接读写你选的本地目录，支持嵌套文件夹与 `.md` / `.markdown` / `.txt`。换电脑、上 Git、丢进 Obsidian，都能无缝接管。
-- **三种编辑器模式**：源码编辑、Obsidian 风格实时预览、沉浸式阅读预览，三者共享同一份文档与撤销栈。
+- **文件即笔记**：直接读写你选的本地目录，支持嵌套文件夹与 `.md` / `.markdown` / `.txt`。换电脑、上 Git、丢进任意 Markdown 编辑器，都能无缝接管。
+- **三种编辑器模式**：源码编辑、所见即所得实时预览、沉浸式阅读预览，三者共享同一份文档与撤销栈。
 - **知识网络**：`[[双向链接]]`、`#标签`、独立**知识图谱**视图，把零散笔记连成网。
 - **本地优先**：密码本、工作空间配置留在应用私有目录，绝不污染你的笔记库。
 - **好看且能调**：浅色 / 暗色 / 跟随系统，毛玻璃质感、可配置强调色、字号与编辑器缩放。
@@ -208,7 +208,7 @@ choyeon-note/
 │   ├── utils/
 │   │   ├── editor/               # CodeMirror 命令、主题、实时预览与拼写扩展
 │   │   ├── dictionary.js          # 英文词库
-│   │   ├── markdown.js           # Markdown、Obsidian 语法与 Mermaid 渲染
+│   │   ├── markdown.js           # Markdown 扩展语法与 Mermaid 渲染
 │   │   ├── noteIndex.js          # 双链、标签与大纲索引
 │   │   ├── spellcheck.js         # 拼写检查与纠错建议
 │   │   └── tauriBridge.js        # Tauri → electronAPI 兼容层（渲染层零改动）

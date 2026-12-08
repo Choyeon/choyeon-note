@@ -105,12 +105,12 @@ function escapeHtml (s) {
 }
 
 /**
- * 把 Obsidian 风格语法糖预编译成 HTML/markdown，让 marked 后续处理不丢语义
+ * 把 扩展 Markdown 语法糖预编译成 HTML/markdown，让 marked 后续处理不丢语义
  * @param {string} md
  * @param {{ onWikiLink?: (link)=>any, resolveTarget?:(target)=>{resolved:boolean, id?:string, title?:string} }} opts
  * @returns {{ htmlReady: string, links: Array, embeds: Array, callouts: Array, frontmatter: object }}
  */
-export function preprocessObsidian (md, opts = {}) {
+export function preprocessMarkdownSyntax (md, opts = {}) {
   const { frontmatter, body } = parseFrontmatter(md || '')
   const links = []
   const embeds = []
@@ -137,7 +137,7 @@ export function preprocessObsidian (md, opts = {}) {
   }
   const restoreFences = (s) => s.replace(/\u0000F(\d+)F\u0000/g, (_, idx) => fences[+idx] || '')
 
-  // 2) 处理 callouts：逐块重写为 HTML div.obsidian-callout
+  // 2) 处理 callouts：逐块重写为 HTML div.md-callout
   //    callouts 是跨多行的块级元素，先按行扫一遍
   const lines = protectedText.split(/\r?\n/)
   const outLines = []
@@ -162,7 +162,7 @@ export function preprocessObsidian (md, opts = {}) {
       // \u0000FnF\u0000，就地还原后再交给 marked 才能拿到高亮过的 <pre><code>。
       const innerHtml = renderMarkdownInner(restoreFences(inner))
       outLines.push(
-        `<div class="obsidian-callout callout-${type}" data-callout="${type}">` +
+        `<div class="md-callout callout-${type}" data-callout="${type}">` +
           `<div class="callout-header">` +
             `<span class="callout-icon callout-icon-${type}"></span>` +
             `<div class="callout-title">${title || defaultCalloutTitle(type)}</div>` +
@@ -201,14 +201,14 @@ export function preprocessObsidian (md, opts = {}) {
     const displayName = alias || t
     if (embed) {
       embeds.push(record)
-      const cls = 'obsidian-embed' + (record.resolved ? '' : ' is-unresolved')
+      const cls = 'md-embed' + (record.resolved ? '' : ' is-unresolved')
       const title = record.resolved
         ? (record.resolvedTitle || t)
         : `嵌入（未找到：${t}）`
       return (
         `<div class="${cls}" data-embed-target="${escapeHtml(t)}" data-embed-hash="${escapeHtml(h)}">` +
-          `<div class="obsidian-embed-title">📎 ${escapeHtml(title)}</div>` +
-          `<div class="obsidian-embed-placeholder" data-resolved="${record.resolved ? '1' : '0'}">` +
+          `<div class="md-embed-title">📎 ${escapeHtml(title)}</div>` +
+          `<div class="md-embed-placeholder" data-resolved="${record.resolved ? '1' : '0'}">` +
             (record.resolved
               ? `<em class="embed-hint">已嵌入笔记预览 (点击跳转)</em>`
               : `<em class="embed-hint embed-missing">笔记未创建 - 点击可新建 "${escapeHtml(t)}"</em>`) +
@@ -308,12 +308,12 @@ marked.setOptions({
 })
 
 /**
- * 主渲染函数：Obsidian 语法糖 + marked + DOMPurify
+ * 主渲染函数：扩展语法糖 + marked + DOMPurify
  * @param {string} content 原始 markdown
  * @param {{resolveTarget?: (target:string)=>{resolved:boolean,id?:string,title?:string}}} opts
  */
 function renderMarkdown (content, opts = {}) {
-  const { htmlReady } = preprocessObsidian(content, opts)
+  const { htmlReady } = preprocessMarkdownSyntax(content, opts)
   const rawHtml = marked.parse(htmlReady || '')
   return DOMPurify.sanitize(rawHtml, {
     ADD_ATTR: [

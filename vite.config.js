@@ -10,6 +10,19 @@ export default defineConfig({
     }
   },
   base: './',
+  build: {
+    rollupOptions: {
+      output: {
+        // 把框架运行时单独切出来：入口 chunk 只保留应用代码，
+        // 既降低首屏解析量，也让升级依赖时不必重下整包。
+        advancedChunks: {
+          groups: [
+            { name: 'vue-vendor', test: /[\\/]node_modules[\\/](vue|@vue|pinia|vue-router)[\\/]/ }
+          ]
+        }
+      }
+    }
+  },
   server: {
     port: 5176,
     strictPort: true

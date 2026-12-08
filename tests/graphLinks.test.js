@@ -633,23 +633,28 @@ describe('T34 · 性能（500 篇笔记）', () => {
   }
 
   /**
-   * 跑 N 次取最快值（best-of-N）。
+   * 分轮取最优（best-of-N rounds）。
    *
-   * 为什么取 fastest 而不是 average：vitest 默认多线程并发跑 15 个测试文件，
-   * 本机单次 sample 会被兄弟进程 / GC 停顿污染一整个数量级（实测 31ms vs 236ms）。
-   * 取最快值滤掉的是「调度噪声」，滤不掉「算法退化」——
-   * 真要是退化成 O(n²)，最快的一轮同样会爆表，守护作用不打折。
-   * @param {Function} fn 被测函数
-   * @param {number} times 重复次数
-   * @returns {{best: number, samples: number[], result: any}} 计时结果
+   * 为什么取最快值而不是平均值：vitest 默认多线程并发跑测试文件，单次 sample
+   * 会被兄弟进程 / GC 停顿污染一整个数量级（实测 31ms vs 236ms）。
+   * 取最快值滤掉的是「调度噪声」，滤不掉「算法退化」——真要是退化成 O(n²)，
+   * 最快的一轮同样会爆表，守护作用不打折。
+   *
+   * 为什么还要分轮：单轮 5 次在并发负载下可能全部落在慢档（实测 best 55.8ms），
+   * 这不是算法退化，而是兄弟测试进程抢 CPU。分轮采样 + 达标即收工：
+   * 机器空闲时一轮就结束（耗时与原先相同），机器繁忙时多跑几轮再判定，
+   * 阈值和「取最快值」的语义都不变，只是不把调度噪声当成性能回归。
    */
-  function measureFastest (fn, times = 5) {
+  function measureStable (fn, { rounds = 4, times = 5, satisfied = 25 } = {}) {
     const samples = []
     let result = null
-    for (let i = 0; i < times; i++) {
-      const t0 = performance.now()
-      result = fn()
-      samples.push(performance.now() - t0)
+    for (let round = 0; round < rounds; round++) {
+      for (let i = 0; i < times; i++) {
+        const t0 = performance.now()
+        result = fn()
+        samples.push(performance.now() - t0)
+      }
+      if (Math.min(...samples) < satisfied) break
     }
     return { best: Math.min(...samples), samples, result }
   }
@@ -661,7 +666,7 @@ describe('T34 · 性能（500 篇笔记）', () => {
 
     const runner = () => buildLinkEdges({ notes, extractTags: extractTagsDefault })
     runner() // 预热一次，避免把 JIT 冷启动算进预算
-    const { best, samples, result: edges } = measureFastest(runner)
+    const { best, samples, result: edges } = measureStable(runner)
     const ms = (v) => v.toFixed(2) + 'ms'
 
     const wikiCount = edges.filter(e => e.kind === 'wiki').length
@@ -681,7 +686,7 @@ describe('T34 · 性能（500 篇笔记）', () => {
     const notes = buildCorpus(500)
     const runner = () => buildLinkEdges({ notes, linkMode: 'wiki-only' })
     runner()
-    const { best, result: edges } = measureFastest(runner)
+    const { best, result: edges } = measureStable(runner)
     console.log(`[perf] wiki-only best=${best.toFixed(2)}ms, edges=${edges.length}`)
     expect(edges.every(e => e.kind === 'wiki')).toBe(true)
     expect(best).toBeLessThan(50)

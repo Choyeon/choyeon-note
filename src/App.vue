@@ -79,7 +79,8 @@
 
       <div class="flex-1 min-h-0 flex overflow-hidden">
         <div 
-          class="sidebar-wrapper h-full flex-shrink-0 overflow-hidden transition-all duration-300 ease-in-out"
+          class="sidebar-wrapper h-full flex-shrink-0 overflow-hidden"
+          :inert="!(showSidebar && appStore.sidebar)"
           :class="{ 'sidebar-open': showSidebar && appStore.sidebar, 'sidebar-closed': !(showSidebar && appStore.sidebar) }"
         >
           <Sidebar @toggle-sidebar="appStore.toggleSidebar" />
@@ -95,10 +96,10 @@
              让位，遮挡 bug 立刻回归（tests/sidebarChrome.test.js 有结构性闸门）。 -->
         <div
           v-if="showSidebar && !appStore.sidebar"
-          class="sidebar-rail w-12 shrink-0 h-full flex flex-col items-center pt-2 transition-all duration-200"
+          class="sidebar-rail w-12 shrink-0 h-full flex flex-col items-center pt-2 transition-colors duration-200"
         >
           <button
-            class="sidebar-rail-btn w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition-all duration-200"
+            class="sidebar-rail-btn w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors duration-200"
             title="展开侧边栏"
             @click="appStore.toggleSidebar"
           >
@@ -124,6 +125,7 @@
         </main>
       </div>
     </div>
+    <AppContextMenu />
     <CommandPalette />
     <QuickSwitcher />
     <!-- 外部磁盘改写的冲突二选一（批次 4 · R-F6）。
@@ -165,6 +167,7 @@ import { useNoteStore } from './stores/note'
 import { useVaultStore } from './stores/vault'
 import { PanelRight, AlertTriangle, CheckCircle2, Info, X } from 'lucide-vue-next'
 import Sidebar from './components/Sidebar.vue'
+import AppContextMenu from './components/AppContextMenu.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import QuickSwitcher from './components/QuickSwitcher.vue'
 import ConflictDialog from './components/ConflictDialog.vue'
@@ -199,6 +202,7 @@ import { IS_ELECTRON as isElectron, hasElectronAPI } from './utils/env'
 // 这里不再自己加工一遍。
 import { createLogger } from './utils/logger'
 import { LOG_MODULES } from './constants/logging'
+import { installDesktopInteractions } from './utils/desktopInteractions'
 
 const appStore = useAppStore()
 const noteStore = useNoteStore()
@@ -215,6 +219,7 @@ let menuUnsubscribe = null
 let notesWatchUnsubscribe = null
 let flushUnsubscribe = null
 let beforeUnloadHandler = null
+let removeDesktopInteractions = null
 
 const showSidebar = computed(() => route.meta?.showSidebar !== false)
 const glassEffect = computed(() => appStore.glassEffect)
@@ -504,7 +509,11 @@ async function runShortcutAuditOnce() {
  */
 function onGlobalKeydown(e) {
   // 设置页正在录制快捷键：整段让路，交给录制逻辑处理
-  if (appStore.shortcutRecordingId) return
+  if (appStore.shortcutRecordingId || e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+  // 弹出菜单的导航键由菜单自己处理，不与可配置的全局命令竞争。
+  if (document.querySelector('[role="menu"]') &&
+      ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' ', 'Escape', 'Tab'].includes(e.key)) return
+  if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) return
 
   const target = e.target
   const inEditable =
@@ -662,6 +671,11 @@ onMounted(() => {
   setupBeforeUnload()
 
   window.addEventListener('keydown', onGlobalKeydown, true)
+  removeDesktopInteractions = installDesktopInteractions(window, {
+    enabled: hasElectronAPI,
+    recording: () => !!appStore.shortcutRecordingId,
+    zoom: (delta) => appStore.setEditorZoom(appStore.editorZoom + delta)
+  })
 
   // dev 期漂移守卫：不 await，不阻塞首屏；日志走 logger 的 app 模块，
   // dev 下默认级别是 info，通过/未通过两条都会出现在控制台（不再直接 console.*）。
@@ -691,6 +705,7 @@ onUnmounted(() => {
     beforeUnloadHandler = null
   }
   stopNotesWatch()
+  removeDesktopInteractions?.()
   window.removeEventListener('keydown', onGlobalKeydown, true)
 })
 
@@ -794,6 +809,8 @@ function detectPlatform() {
 
 .page-wrapper {
   position: relative;
+  min-height: 0;
+  isolation: isolate;
 }
 
 .page-loading-overlay {
@@ -851,13 +868,15 @@ function detectPlatform() {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  max-width: 380px;
+  max-width: min(380px, calc(100vw - 32px));
   padding: 10px 12px;
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-text-primary);
-  background: var(--color-surface);
+  background: var(--menu-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.18));
 }

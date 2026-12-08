@@ -88,10 +88,12 @@
         </div>
       </div>
 
-      <div class="mt-1" @dragover.prevent="onRootDragOver" @dragleave="clearDropState" @drop.prevent="onRootDrop" @contextmenu.prevent.stop="openRootContextMenu">
+      <div class="mt-1" @dragover.prevent="onRootDragOver" @dragleave="clearDropState" @drop.prevent="onRootDrop" @contextmenu="openRootContextMenu">
         <div 
           class="root-folder-row flex items-center gap-1.5 h-9 px-2 rounded-md cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] relative" 
           :class="{ 'is-drop-target': rootDrop, 'is-active': !noteStore.selectedFolder }"
+          tabindex="0"
+          @keydown="onRowContextKey($event, 'root', '')"
           @click="selectRootFolder"
         >
           <FolderOpen 
@@ -121,7 +123,9 @@
             draggable="true"
             @click="openNote(note.id)"
             @dblclick.stop="startRenameRootNote(note.id)"
-            @contextmenu.prevent.stop="openContextMenuForItem($event, 'note', note.id)"
+            tabindex="0"
+            @keydown="onRowContextKey($event, 'note', note.id)"
+            @contextmenu="openContextMenuForItem($event, 'note', note.id)"
             @dragstart="(e) => onNoteDragStart(e, note)"
             @dragover.prevent="(e) => onSiblingDragOver(e, note.id, 'note', '')"
             @drop.prevent.stop="(e) => onSiblingDrop(e, note.id, 'note', '')"
@@ -252,54 +256,61 @@
           v-if="ctxMenu.show"
           class="fixed inset-0 z-[1000]"
           @click="closeContextMenu"
-          @contextmenu.prevent="closeContextMenu"
+          @contextmenu.prevent.stop="closeContextMenu"
         >
           <div
-            class="context-menu absolute rounded-lg overflow-hidden shadow-xl"
+            ref="menuRef"
+            role="menu"
+            aria-label="文件操作"
+            tabindex="-1"
+            class="context-menu absolute rounded-lg shadow-xl"
+            @mousedown="preserveSelection"
+            @click.capture="onMenuAction"
             :style="{
-              left: ctxMenu.x + 'px',
-              top: ctxMenu.y + 'px',
+              ...menuStyle,
               background: 'var(--color-surface-elevated)',
               border: '1px solid var(--color-border)',
-              minWidth: '230px',
               padding: '6px',
               zIndex: 1001
             }"
             @click.stop
           >
-            <div class="context-menu-label" v-if="ctxMenu.name">{{ ctxMenu.name }}</div>
-            <button v-if="ctxMenu.kind === 'folder'" class="context-menu-item" @click="openFolderOnly">
+            <div class="context-menu-label" v-if="ctxMenu.name" :title="ctxMenu.name">{{ ctxMenu.name }}</div>
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind === 'folder'" class="context-menu-item" @click="openFolderOnly">
               <FolderOpen class="w-3.5 h-3.5" />
               <span>打开/收起</span>
               <span class="context-menu-shortcut">点击</span>
             </button>
-            <button v-if="ctxMenu.kind === 'note'" class="context-menu-item" @click="openContextNote">
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind === 'note'" class="context-menu-item" @click="openContextNote">
               <FileText class="w-3.5 h-3.5" />
               <span>打开笔记</span>
               <span class="context-menu-shortcut">Enter</span>
             </button>
-            <div class="context-menu-divider"></div>
-            <button class="context-menu-item" @click="createNoteHere">
+            <div v-if="ctxMenu.kind !== 'root'" class="context-menu-divider"></div>
+            <button role="menuitem" tabindex="-1" class="context-menu-item" @click="createNoteHere">
               <Plus class="w-3.5 h-3.5" />
               <span>新建笔记</span>
               <span class="context-menu-shortcut">{{ newNoteHint }}</span>
             </button>
-            <button v-if="ctxMenu.kind === 'folder'" class="context-menu-item" @click="createSubfolderHere">
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind === 'folder'" class="context-menu-item" @click="createSubfolderHere">
               <FolderPlus class="w-3.5 h-3.5" />
               <span>新建子文件夹</span>
             </button>
-            <div class="context-menu-divider"></div>
-            <button class="context-menu-item" @click="renameItemHere">
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind === 'root'" class="context-menu-item" @click="createRootFolderHere">
+              <FolderPlus class="w-3.5 h-3.5" /><span>新建文件夹</span>
+            </button>
+            <div v-if="ctxMenu.kind !== 'root'" class="context-menu-divider"></div>
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind !== 'root'" class="context-menu-item" @click="renameItemHere">
               <Pencil class="w-3.5 h-3.5" />
               <span>重命名</span>
               <span class="context-menu-shortcut">F2</span>
             </button>
-            <button class="context-menu-item" @click="duplicateItem">
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind !== 'root'" class="context-menu-item" :disabled="ctxMenu.kind === 'folder'" :title="ctxMenu.kind === 'folder' ? '暂不支持复制整个文件夹，请复制其中的笔记' : ''" @click="duplicateItem">
               <Copy class="w-3.5 h-3.5" />
               <span>复制</span>
             </button>
-            <div class="context-menu-divider"></div>
-            <button class="context-menu-item" style="color:var(--state-error);" @click="deleteItemHere">
+            <div v-if="ctxMenu.kind !== 'root'" class="context-menu-divider"></div>
+            <button role="menuitem" tabindex="-1" v-if="ctxMenu.kind !== 'root'" class="context-menu-item" style="color:var(--state-error);" @click="deleteItemHere">
               <Trash2 class="w-3.5 h-3.5" />
               <span style="color:inherit;">移到废纸篓</span>
               <span class="context-menu-shortcut">Del</span>
@@ -328,7 +339,8 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, nextTick, provide } from 'vue'
+import { computed, reactive, ref, nextTick, provide, onMounted, onBeforeUnmount } from 'vue'
+import { useContextMenuSurface } from '@/composables/useContextMenuSurface'
 import { useRoute, useRouter } from 'vue-router'
 import { useNoteStore } from '@/stores/note'
 // PenLine 原先只用在侧边栏品牌行的图标上；品牌行去重后已随其删除，
@@ -386,6 +398,18 @@ const rootDrop = ref(false)
 const siblingDrop = reactive({ kind: '', path: '', folder: '' })
 
 const ctxMenu = reactive({ show: false, x: 0, y: 0, kind: 'folder', target: '', name: '', sourceFolder: '' })
+const { menuRef, menuStyle, onMenuAction, preserveSelection } = useContextMenuSurface({
+  owner: 'sidebar', visible: () => ctxMenu.show, x: () => ctxMenu.x, y: () => ctxMenu.y,
+  close: closeContextMenu, route: () => route.fullPath
+})
+function onNoteContextMenu(event) {
+  const detail = event.detail
+  if (!detail || !noteStore.notes.some(note => note.id === detail.id)) return
+  openContextMenuForItem(detail, 'note', detail.id)
+}
+onMounted(() => window.addEventListener('app:note-contextmenu', onNoteContextMenu))
+onBeforeUnmount(() => window.removeEventListener('app:note-contextmenu', onNoteContextMenu))
+
 const renameState = reactive({ active: false, target: '', value: '' })
 const rootRenameInputRef = ref(null)
 
@@ -741,10 +765,22 @@ function cancelRootRename() {
 }
 
 // ============= 上下文菜单分发点 =============
+function onRowContextKey(event, kind, target) {
+  if (event.isComposing || event.keyCode === 229 || event.target?.closest?.('input, textarea, [contenteditable]')) return
+  if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
+  event.preventDefault()
+  event.stopPropagation()
+  const rect = event.currentTarget.getBoundingClientRect()
+  openContextMenuForItem({ clientX: rect.left + 12, clientY: rect.bottom }, kind, target)
+}
 function openRootContextMenu(e) {
   openContextMenuForItem(e, 'root', '')
 }
 function openContextMenuForItem(e, kind, target) {
+  if (e.target?.closest?.('input, textarea, [contenteditable]')) return
+  e.preventDefault?.()
+  e.stopPropagation?.()
+  if (kind === 'note' && !noteStore.notes.some(note => note.id === target)) return
   let name = ''
   if (kind === 'folder') {
     const node = folderIndex.value.get(target)
@@ -754,13 +790,13 @@ function openContextMenuForItem(e, kind, target) {
   } else {
     name = '全部笔记'
   }
-  ctxMenu.show = true
-  ctxMenu.x = Math.min(e.clientX, window.innerWidth - 250)
-  ctxMenu.y = Math.min(e.clientY, window.innerHeight - 320)
+  ctxMenu.x = e.clientX
+  ctxMenu.y = e.clientY
   ctxMenu.kind = kind
   ctxMenu.target = target
   ctxMenu.name = name
   ctxMenu.sourceFolder = kind === 'folder' ? target : ''
+  ctxMenu.show = true
 }
 function closeContextMenu() { ctxMenu.show = false }
 function receiveChildContextMenu(p) {
@@ -785,6 +821,10 @@ function createNoteHere() {
   const note = noteStore.createNote(folder, '新笔记')
   if (folder) noteStore.setExpandedFolders([...noteStore.expandedFolders, folder])
   router.push(`/editor/${note.id}`)
+}
+function createRootFolderHere() {
+  closeContextMenu()
+  createFolderAtRoot()
 }
 async function createSubfolderHere() {
   closeContextMenu()
@@ -825,9 +865,6 @@ async function duplicateItem() {
     const created = noteStore.createNote(n.folder || '', `${n.title} 副本`)
     noteStore.updateNoteContent(created.id, n.content)
     router.push(`/editor/${created.id}`)
-  } else if (ctxMenu.kind === 'folder') {
-    // 简单实现：提示暂不支持文件夹批量复制
-    await askDialog({ mode: 'alert', title: '无法复制文件夹', message: '文件夹复制功能待实现，请复制其中的笔记。' })
   }
 }
 async function deleteItemHere() {
@@ -1003,6 +1040,11 @@ async function applyDndTarget({ source, targetKind, targetPath, targetFolderCont
 </script>
 
 <style scoped>
+.context-menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-menu-item { min-width: 0; }
+.context-menu-item > span:not(.context-menu-shortcut) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-menu-item:disabled { opacity: 0.4; cursor: not-allowed; }
+.context-menu-item:focus-visible { outline: 1px solid var(--color-primary); outline-offset: -1px; background: var(--color-surface-hover); }
 /* 「收起侧边栏」按钮：与 App.vue 里 .sidebar-rail-btn（展开）同一套视觉，
    只有方向图标不同。背景/边框写在这里而不是写内联 style —— 内联 style 的优先级
    高于任何选择器，写成 :style 会让 hover 态永远打不过它（hover 等于没有）。 */

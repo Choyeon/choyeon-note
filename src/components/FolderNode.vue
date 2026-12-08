@@ -15,7 +15,7 @@
       draggable="true"
       @click.stop="onFolderClick"
       @dblclick.stop="startRename(folder.path, 'folder')"
-      @contextmenu.prevent.stop="openContextMenu($event, 'folder', folder.path)"
+      @contextmenu="openContextMenu($event, 'folder', folder.path)"
       @dragstart="onFolderDragStart($event)"
       @dragover.prevent="onDragOver($event, 'folder')"
       @dragleave="onDragLeave"
@@ -127,7 +127,7 @@
             draggable="true"
             @click.stop="$emit('open-note', note.id)"
             @dblclick.stop="startRename(note.id, 'note')"
-            @contextmenu.prevent.stop="openContextMenu($event, 'note', note.id)"
+            @contextmenu="openContextMenu($event, 'note', note.id)"
             @dragstart="onNoteDragStart($event, note)"
             @dragover.prevent="onDragOver($event, 'note', note.id)"
             @dragleave="onDragLeave"
@@ -298,7 +298,10 @@ function onFolderClick() {
 
 // ====== 右键菜单（冒泡给 Sidebar 统一渲染）======
 function openContextMenu(e, kind, target) {
-  const rect = e.currentTarget.getBoundingClientRect()
+  // 重命名输入框应使用文本菜单，不能被所在文件行的菜单截走。
+  if (e.target?.closest?.('input, textarea, [contenteditable="true"]')) return
+  e.preventDefault()
+  e.stopPropagation()
   const payload = {
     clientX: e.clientX,
     clientY: e.clientY,
@@ -535,23 +538,17 @@ function onDrop(e, kind, pathOrId) {
 .drop-indicator--before { top: -1px; }
 .drop-indicator--after  { bottom: -1px; }
 
-/* =============== expand/collapse =============== */
+/* 展开只改变内容可见性，不用虚构的 5000px 高度拖慢树操作。 */
 .folder-expand-enter-active,
 .folder-expand-leave-active {
-  transition: all 0.22s cubic-bezier(.4,0,.2,1);
-  overflow: hidden;
+  transition: opacity var(--transition-micro);
 }
 .folder-expand-enter-from,
 .folder-expand-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
-  max-height: 0;
 }
 .folder-expand-enter-to,
 .folder-expand-leave-from {
   opacity: 1;
-  transform: translateY(0);
-  /* 用一个足够大的值来兼容不同深度；max-height 的过渡在差值足够时足够流畅 */
-  max-height: 5000px;
 }
 </style>

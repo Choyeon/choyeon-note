@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { X, BookPlus, EyeOff, Copy, CornerDownLeft, ReplaceAll } from 'lucide-vue-next'
 
 const props = defineProps({
@@ -79,6 +79,8 @@ const emit = defineEmits(['close', 'replace', 'replace-all', 'ignore', 'ignore-a
 
 const menuRef = ref(null)
 const size = ref({ w: 232, h: 260 })
+const viewport = ref({ w: window.innerWidth, h: window.innerHeight })
+let measureFrame = null
 
 /**
  * 菜单定位：锚点是波浪线矩形本身，因此无论文章滚动到哪里、字号多大、
@@ -90,9 +92,9 @@ const menuStyle = computed(() => {
   if (!r) return { left: '-9999px', top: '-9999px', visibility: 'hidden' }
 
   const margin = 8
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const { w, h } = size.value
+  const { w: vw, h: vh } = viewport.value
+  const w = Math.min(232, Math.max(0, vw - margin * 2))
+  const h = Math.min(size.value.h, Math.max(0, vh - margin * 2))
 
   let left = r.left
   if (left + w > vw - margin) left = vw - w - margin
@@ -125,14 +127,26 @@ function measure() {
   if (rect.width) size.value = { w: rect.width, h: rect.height }
 }
 
-watch(() => props.show, (v) => {
-  if (!v) return
-  // 先按上一帧尺寸定位，渲染后再按真实尺寸校正一次，避免首次弹出抖动
-  requestAnimationFrame(() => requestAnimationFrame(measure))
-})
+function scheduleMeasure() {
+  if (measureFrame !== null) cancelAnimationFrame(measureFrame)
+  measureFrame = requestAnimationFrame(() => {
+    measureFrame = null
+    if (props.show) measure()
+  })
+}
+
+watch(() => [props.show, props.word, props.suggestions, props.occurrences], async () => {
+  if (!props.show) return
+  await nextTick()
+  if (props.show) scheduleMeasure()
+}, { immediate: true })
 
 function onKeyDown(e) {
   if (e.key === 'Escape') emit('close')
+}
+
+function onContextMenuOpen(event) {
+  if (props.show && event.detail?.owner !== 'spell') emit('close')
 }
 
 // 关闭逻辑只认「点到菜单外」：不再使用定时器 + pinned 状态机，
@@ -143,12 +157,22 @@ function onDocMouseDown(e) {
   emit('close')
 }
 
-function onScrollOrResize() {
-  if (props.show) emit('close')
+function onScrollOrResize(event) {
+  if (!props.show) return
+  if (event.type === 'resize') {
+    viewport.value = { w: window.innerWidth, h: window.innerHeight }
+    scheduleMeasure()
+    return
+  }
+  if (menuRef.value?.contains(event.target)) return
+  emit('close')
 }
 
 watch(() => props.show, (v) => {
   if (v) {
+    viewport.value = { w: window.innerWidth, h: window.innerHeight }
+    window.addEventListener('app:contextmenu-open', onContextMenuOpen)
+    window.dispatchEvent(new CustomEvent('app:contextmenu-open', { detail: { owner: 'spell' } }))
     window.addEventListener('keydown', onKeyDown, true)
     // capture 阶段监听，确保比编辑器内部的 mousedown 先拿到事件
     document.addEventListener('mousedown', onDocMouseDown, true)
@@ -157,9 +181,14 @@ watch(() => props.show, (v) => {
   } else {
     teardown()
   }
-})
+}, { immediate: true })
 
 function teardown() {
+  if (measureFrame !== null) {
+    cancelAnimationFrame(measureFrame)
+    measureFrame = null
+  }
+  window.removeEventListener('app:contextmenu-open', onContextMenuOpen)
   window.removeEventListener('keydown', onKeyDown, true)
   document.removeEventListener('mousedown', onDocMouseDown, true)
   window.removeEventListener('resize', onScrollOrResize)
@@ -175,12 +204,15 @@ defineExpose({ menuRef })
 .spell-menu {
   position: fixed;
   z-index: 10000;
-  background: var(--color-bg-primary, #fff);
+  background: var(--menu-bg);
   border: 1px solid var(--color-border, rgba(0, 0, 0, 0.1));
   border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-md);
   padding: 6px;
-  overflow: hidden;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: none;
   font-size: 13px;
   color: var(--color-text-primary, #1f2328);
   user-select: none;
@@ -224,8 +256,7 @@ defineExpose({ menuRef })
 .spell-menu__label {
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: normal;
   color: var(--color-text-tertiary);
   padding: 4px 8px 2px;
 }
@@ -251,14 +282,25 @@ defineExpose({ menuRef })
   font-size: 13px;
 }
 
-.spell-menu__item:hover {
+.spell-menu__item:is(:hover, :focus-visible) {
   background: var(--color-surface-hover);
+}
+
+.spell-menu__item > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.spell-menu__item svg {
+  flex-shrink: 0;
 }
 
 .spell-menu__item .spell-menu__hint {
   margin-left: auto;
   font-size: 11px;
   color: var(--color-text-tertiary);
+  font-family: var(--font-body);
+  flex-shrink: 0;
 }
 
 .spell-menu__empty {

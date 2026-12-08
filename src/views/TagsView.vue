@@ -4,10 +4,10 @@
       class="min-h-[52px] px-6 py-2.5 flex items-center border-b acrylic-content"
       :style="{ borderColor: 'var(--color-border-light)' }"
     >
-      <span class="text-2xl font-bold" :style="{ color: 'var(--color-text-primary)' }">标签</span>
+      <span class="text-[20px] font-semibold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">标签</span>
       <div class="flex-1"></div>
       <button 
-        class="px-3 py-1.5 rounded-lg cursor-pointer transition-all duration-200 hover:opacity-90 active:scale-95 text-[13px] font-medium text-white"
+        class="px-3 py-1.5 rounded-lg cursor-pointer transition-colors duration-200 hover:opacity-90 text-[13px] font-medium text-white"
         :style="{ background: 'var(--color-primary)' }"
         @click="openCreateTag"
       >
@@ -45,7 +45,7 @@
       <div v-if="selectedTag" class="mt-8">
         <div class="flex items-center gap-2 mb-4">
           <button 
-            class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] active:scale-95"
+            class="w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
             @click="selectedTag = null"
           >
             <ArrowLeft class="w-[18px] h-[18px]" :style="{ color: 'var(--color-text-secondary)' }" />
@@ -60,6 +60,12 @@
           <div 
             v-for="(note, idx) in filteredByTag" 
             :key="note.id"
+            :data-note-context-id="note.id"
+            tabindex="0"
+            role="button"
+            :aria-label="`打开笔记：${note.title}`"
+            @keydown.enter.stop.prevent="openNote(note.id)"
+            @keydown.space.stop.prevent="openNote(note.id)"
             class="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
             :style="idx < filteredByTag.length - 1 ? { borderBottom: '1px solid var(--color-border-light)' } : {}"
             @click="openNote(note.id)"
@@ -223,19 +229,18 @@ function openNote(id) {
 </script>
 
 <style scoped>
-/* 标签卡片 - 统一阴影与微妙的悬停抬起动画 */
+/* 标签卡片以边框和底色反馈交互。 */
 .tag-card {
   box-shadow: var(--shadow-xs);
-  transition: transform var(--transition-smooth), box-shadow var(--transition-smooth);
+  transition: background-color var(--transition-smooth), border-color var(--transition-smooth);
 }
 
 .tag-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
 }
 
 .tag-card:active {
-  transform: translateY(0);
-  box-shadow: var(--shadow-sm);
+  border-color: var(--color-primary);
 }
 </style>

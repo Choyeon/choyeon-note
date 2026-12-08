@@ -2,7 +2,7 @@
   <div class="h-full flex flex-col overflow-hidden" :data-view="viewMode">
     <!-- ================= 头部：翻页 / 标题 / 视图切换 / 图例 ================= -->
     <div
-      class="min-h-[52px] px-6 py-3 flex items-center gap-3 border-b acrylic-content shrink-0 flex-wrap"
+      class="min-h-[52px] px-6 py-2.5 flex items-center gap-3 border-b acrylic-content shrink-0 flex-wrap"
       :style="{ borderColor: 'var(--color-border-light)' }"
     >
       <div class="flex items-center gap-2">
@@ -139,6 +139,12 @@
                   <div
                     v-for="note in cell.notes.slice(0, 2)"
                     :key="note.id"
+                    :data-note-context-id="note.id"
+                    tabindex="0"
+                    role="button"
+                    :aria-label="`打开笔记：${note.title}`"
+                    @keydown.enter.stop.prevent="openNote(note.id)"
+                    @keydown.space.stop.prevent="openNote(note.id)"
                     class="day-note w-full min-w-0 px-1.5 py-0.5 rounded text-[10px] font-medium truncate transition-all duration-200 hover:opacity-80"
                     :style="{
                       background: 'var(--color-bg-tertiary)',
@@ -218,6 +224,12 @@
                 <div
                   v-for="note in cell.notes"
                   :key="note.id"
+                  :data-note-context-id="note.id"
+                  tabindex="0"
+                  role="button"
+                  :aria-label="`打开笔记：${note.title}`"
+                  @keydown.enter.stop.prevent="openNote(note.id)"
+                  @keydown.space.stop.prevent="openNote(note.id)"
                   class="week-note px-1.5 py-1 rounded text-[10px] truncate transition-all duration-150 hover:opacity-80"
                   :style="{
                     background: 'var(--color-bg-tertiary)',
@@ -269,6 +281,12 @@
               <div
                 v-for="note in cell.notes"
                 :key="note.id"
+                :data-note-context-id="note.id"
+                tabindex="0"
+                role="button"
+                :aria-label="`打开笔记：${note.title}`"
+                @keydown.enter.stop.prevent="openNote(note.id)"
+                @keydown.space.stop.prevent="openNote(note.id)"
                 class="agenda-note px-2 py-1.5 rounded-lg cursor-pointer transition-all duration-150 hover:bg-[var(--color-surface-hover)]"
                 :style="{ borderLeft: '2px solid var(--color-primary-surface)' }"
                 @click="openNote(note.id)"
@@ -326,7 +344,13 @@
           <div
             v-for="note in selectedNotes"
             :key="note.id"
-            class="note-card flex-shrink-0 w-52 p-3 rounded-lg cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-sm"
+            :data-note-context-id="note.id"
+            tabindex="0"
+            role="button"
+            :aria-label="`打开笔记：${note.title}`"
+            @keydown.enter.stop.prevent="openNote(note.id)"
+            @keydown.space.stop.prevent="openNote(note.id)"
+            class="note-card flex-shrink-0 w-52 p-3 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)]"
             :style="{
               background: 'var(--card-bg)',
               border: '1px solid var(--card-border)'

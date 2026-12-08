@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-col overflow-hidden">
     <div 
-      class="note-list-header min-h-[52px] px-6 py-2.5 flex items-center border-b"
+      class="note-list-header min-h-[52px] px-6 py-2.5 flex items-center border-b acrylic-content"
       :style="{ borderColor: 'var(--color-border-light)' }"
     >
       <span class="text-[20px] font-semibold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">全部笔记</span>
@@ -16,6 +16,7 @@
         <button 
           class="flex items-center gap-1 px-3 py-1 rounded-[var(--radius-sm)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
           :style="viewMode === 'list' ? { background: 'var(--color-surface)' } : {}"
+          :aria-pressed="viewMode === 'list'"
           @click="setViewMode('list')"
         >
           <List class="w-3.5 h-3.5" :style="{ color: viewMode === 'list' ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }" />
@@ -23,6 +24,8 @@
         </button>
         <button 
           class="flex items-center gap-1 px-3 py-1 rounded-[var(--radius-sm)] cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
+          :style="viewMode === 'card' ? { background: 'var(--color-surface)' } : {}"
+          :aria-pressed="viewMode === 'card'"
           @click="setViewMode('card')"
         >
           <LayoutGrid class="w-3.5 h-3.5" :style="{ color: viewMode === 'card' ? 'var(--color-text-primary)' : 'var(--color-text-tertiary)' }" />
@@ -122,6 +125,11 @@
           :key="note.id"
           class="flex items-center h-[52px] px-6 border-b cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
           :style="{ borderColor: 'var(--color-border-light)', transitionProperty: 'background-color' }"
+          :data-note-context-id="note.id"
+          tabindex="0"
+          role="button"
+          @keydown.enter.prevent="openNote(note.id)"
+          @keydown.space.prevent="openNote(note.id)"
           @click="openNote(note.id)"
         >
           <div class="w-10 flex items-center justify-center">
@@ -166,6 +174,11 @@
             :key="note.id"
             class="note-card p-4 cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)]"
             :style="{ transitionProperty: 'background-color' }"
+            :data-note-context-id="note.id"
+            tabindex="0"
+            role="button"
+            @keydown.enter.prevent="openNote(note.id)"
+            @keydown.space.prevent="openNote(note.id)"
             @click="openNote(note.id)"
           >
             <div class="flex items-start gap-3 mb-2">
@@ -298,9 +311,8 @@ function getPreview(content) {
 
 <style scoped>
 /* 视觉层级收敛：强调色只留给空态主操作「清除筛选」，其余一律暖灰中性 */
-.note-list-header {
-  background: var(--color-bg);
-}
+/* 头部背景交给 .acrylic-content（--content-bg + 模糊），与标签/日历/图谱等页头一致；
+   不要再写 background: var(--color-bg)：桌面亚克力模式下它是 0.55 透明，会直接透出壁纸。 */
 
 /* 标题/正文/辅助三级；大数字在本页不存在，不占用字号档位 */
 .note-list-header :deep(.cho-pill) {

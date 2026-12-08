@@ -6,7 +6,7 @@
       :style="{ borderColor: 'var(--color-border-light)' }"
     >
       <Trash2 class="w-5 h-5" :style="{ color: 'var(--color-primary)' }" />
-      <span class="text-2xl font-bold" :style="{ color: 'var(--color-text-primary)' }">最近删除</span>
+      <span class="text-[20px] font-semibold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">最近删除</span>
       <span
         v-if="!loading && entries.length > 0"
         class="text-[12px] px-2 py-0.5 rounded-full"

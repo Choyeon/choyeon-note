@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-col overflow-hidden">
     <div 
-      class="min-h-14 px-8 py-3 flex items-center gap-2.5 border-b acrylic-content"
+      class="min-h-[52px] px-6 py-2.5 flex items-center gap-2.5 border-b acrylic-content"
       :style="{ borderColor: 'var(--color-border-light)' }"
     >
       <button 
@@ -10,7 +10,7 @@
       >
         <ArrowLeft class="w-[18px] h-[18px]" :style="{ color: 'var(--color-text-secondary)' }" />
       </button>
-      <h1 class="text-2xl font-bold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">设置</h1>
+      <h1 class="text-[20px] font-semibold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">设置</h1>
     </div>
 
     <div class="flex-1 min-h-0 overflow-y-auto cho-scrollbar acrylic-content">

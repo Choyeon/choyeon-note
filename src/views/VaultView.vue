@@ -3,11 +3,11 @@
     <!-- ================= 顶栏 ================= -->
     <div
       class="min-h-[52px] px-6 py-2.5 flex items-center gap-3 border-b acrylic-content shrink-0 flex-wrap"
-      :style="{ borderColor: 'var(--color-border)' }"
+      :style="{ borderColor: 'var(--color-border-light)' }"
     >
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <Archive class="w-5 h-5" :style="{ color: 'var(--color-primary)' }" />
-        <span class="text-lg font-bold tracking-tight" :style="{ color: 'var(--color-text-primary)' }">密码本</span>
+        <span class="text-[20px] font-semibold tracking-tight whitespace-nowrap" :style="{ color: 'var(--color-text-primary)' }">密码本</span>
         <span
           v-if="secretCount > 0"
           class="text-[10px] px-1.5 py-0.5 rounded-full"

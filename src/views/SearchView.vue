@@ -51,6 +51,11 @@
           v-for="note in filteredNotes"
           :key="note.id"
           class="flex items-center gap-3 mx-4 my-0.5 px-3 h-12 rounded-[10px] cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)]"
+          :data-note-context-id="note.id"
+          tabindex="0"
+          role="button"
+          @keydown.enter.prevent="openNote(note.id)"
+          @keydown.space.prevent="openNote(note.id)"
           @click="openNote(note.id)"
         >
           <div
@@ -61,7 +66,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <div
-              class="text-[13.5px] font-medium truncate"
+              class="text-[14px] font-medium truncate"
               :style="{ color: 'var(--color-text-primary)' }"
               v-html="highlightMatch(note.title)"
             ></div>
@@ -109,7 +114,7 @@
           @click="submitNow(item)"
         >
           <Clock class="w-4 h-4 flex-shrink-0" :style="{ color: 'var(--color-text-tertiary)' }" />
-          <span class="text-[13.5px] flex-1" :style="{ color: 'var(--color-text-secondary)' }">{{ item }}</span>
+          <span class="text-[14px] flex-1" :style="{ color: 'var(--color-text-secondary)' }">{{ item }}</span>
           <button
             class="flex items-center justify-center w-5 h-5 rounded-full cursor-pointer hover:bg-[var(--color-surface-hover)]"
             :style="{ color: 'var(--color-text-tertiary)' }"
@@ -144,7 +149,7 @@
           >
             <component :is="action.icon" class="w-3.5 h-3.5" :style="{ color: 'var(--color-primary)' }" />
           </div>
-          <span class="text-[13.5px] flex-1" :style="{ color: 'var(--color-text-primary)' }">{{ action.label }}</span>
+          <span class="text-[14px] flex-1" :style="{ color: 'var(--color-text-primary)' }">{{ action.label }}</span>
           <span
             class="text-[11px] font-mono px-2 py-0.5 rounded"
             :style="{ background: 'var(--color-bg-tertiary)', color: 'var(--color-text-tertiary)' }"

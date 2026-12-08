@@ -265,17 +265,18 @@ describe('侧边栏外壳 · 收起态窄栏结构闸门（源文本）', () => 
     expect(/\.sidebar-rail\s*\{[^}]*border-right:\s*1px solid var\(--color-border\)/.test(appSrc)).toBe(true)
   })
 
-  it('选中行有左侧主色条（.nav-item / .tree-note / .root-folder-row / FolderNode 两处一致）', () => {
+  it('选中态只用底色表达，不再画左侧主色条', () => {
     const sidebarSrc = readSrc('src/components/Sidebar.vue')
     const folderSrc = readSrc('src/components/FolderNode.vue')
-    // Sidebar：三个选中态共用一条 ::before 规则
-    const bar = sidebarSrc.match(/\.nav-item\.is-active::before,[\s\S]*?\{[^}]*\}/)
-    expect(bar, 'Sidebar 缺选中态色条规则').toBeTruthy()
-    expect(bar[0]).toContain('.tree-note.is-selected::before')
-    expect(bar[0]).toContain('.root-folder-row.is-active::before')
-    expect(bar[0]).toContain('background: var(--color-primary)')
-    // FolderNode 同步同款
-    expect(/\.folder-row\.is-selected::before,\s*\.note-row\.is-selected::before/.test(folderSrc)).toBe(true)
+    // 竖条在多层文件夹里会和缩进线混成第二套参考线，已移除。
+    for (const src of [sidebarSrc, folderSrc]) {
+      expect(src, '选中态不该再有 ::before 色条').not.toMatch(
+        /\.(nav-item\.is-active|tree-note\.is-selected|root-folder-row\.is-active|folder-row\.is-selected|note-row\.is-selected)::before/
+      )
+    }
+    // 底色仍是唯一真源（12% 主色）
+    expect(sidebarSrc).toContain('background: color-mix(in srgb, var(--color-primary) 12%, transparent)')
+    expect(folderSrc).toContain('background: color-mix(in srgb, var(--color-primary) 12%, transparent)')
   })
 
   it('分区标题同规格：同一组 class + 同一 span 规格，只有上间距不同', () => {

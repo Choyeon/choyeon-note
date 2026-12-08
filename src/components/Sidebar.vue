@@ -90,9 +90,11 @@
 
       <div class="mt-1" @dragover.prevent="onRootDragOver" @dragleave="clearDropState" @drop.prevent="onRootDrop" @contextmenu="openRootContextMenu">
         <div 
-          class="root-folder-row flex items-center gap-1.5 h-9 px-2 rounded-md cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] relative" 
+          class="root-folder-row flex items-center gap-1.5 h-8 px-2 rounded-md cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] relative" 
           :class="{ 'is-drop-target': rootDrop, 'is-active': !noteStore.selectedFolder }"
           tabindex="0"
+          @keydown.enter.prevent="selectRootFolder"
+          @keydown.space.prevent="selectRootFolder"
           @keydown="onRowContextKey($event, 'root', '')"
           @click="selectRootFolder"
         >
@@ -109,7 +111,7 @@
           >全部笔记</span>
           <span 
             class="text-[11px] transition-colors tabular-nums" 
-            :style="{ color: !noteStore.selectedFolder ? 'var(--color-primary)' : 'var(--color-text-tertiary)' }"
+            :style="{ color: 'var(--color-text-tertiary)' }"
           >{{ noteStore.notes.length }}</span>
         </div>
 
@@ -117,9 +119,9 @@
           <div
             v-for="note in sortedRootNotes"
             :key="note.id"
-            class="tree-note group flex items-center gap-1.5 h-8 px-2 pr-2 rounded-md cursor-pointer transition-all duration-150 hover:bg-[var(--color-surface-hover)] relative"
+            class="tree-note group flex items-center gap-1.5 h-8 px-2 pr-2 rounded-md cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)] relative"
             :class="{ 'is-selected': noteStore.currentNoteId === note.id }"
-            :style="{ paddingLeft: '24px' }"
+            :style="{ paddingLeft: '32px' }"
             draggable="true"
             @click="openNote(note.id)"
             @dblclick.stop="startRenameRootNote(note.id)"
@@ -199,6 +201,11 @@
             <span v-if="siblingDrop.kind==='after' && siblingDrop.path===note.id && siblingDrop.folder===''" class="drop-indicator drop-indicator--after"></span>
           </div>
 
+          <!-- 动作只走 ctx 一条通道（下方 provide 的 folderDndCtx.request）。
+               之前同时绑了 @toggle-folder / @create-note 等事件，而 FolderNode 里
+               每个动作既调 ctx.request 又 emit —— 同一动作被处理两遍：
+               展开/折叠互相抵消（点箭头、点文件夹都打不开，只能走右键菜单），
+               新建笔记直接建出两篇。这里只保留纯事件型的 open-note。 -->
           <FolderNode
             v-for="folder in sortedTreeFolders"
             :key="folder.path"
@@ -210,14 +217,6 @@
             :notes="noteStore.notes"
             :current-note-id="noteStore.currentNoteId"
             @open-note="openNote"
-            @context-menu="receiveChildContextMenu"
-            @dnd="receiveDnd"
-            @rename="receiveRename"
-            @create-note="receiveCreateNote"
-            @create-folder="receiveCreateFolder"
-            @delete-item="receiveDeleteItem"
-            @toggle-folder="toggleFolder"
-            @select-folder="selectFolderOnly"
           />
         </div>
       </div>
@@ -720,6 +719,11 @@ function selectRootFolder() { noteStore.setSelectedFolder('') }
 
 function openNote(id) {
   noteStore.selectNote(id)
+  // 打开笔记时把「当前文件夹」同步到它所在的目录。
+  // selectedFolder 是 Ctrl+N / 新建按钮的落点，不同步就会出现
+  // 「看着某文件夹里的笔记，新建却掉到根目录」这种隐性错位。
+  const folder = noteStore.notes.find(n => n.id === id)?.folder || ''
+  if (noteStore.selectedFolder !== folder) noteStore.setSelectedFolder(folder)
   router.push(`/editor/${id}`)
 }
 function createNewNote() {
@@ -1061,31 +1065,20 @@ async function applyDndTarget({ source, targetKind, targetPath, targetFolderCont
   box-shadow: var(--shadow-md);
 }
 
-/* ============ 选中态：12% 底色 + 左侧主色条 ============ */
+/* ============ 选中态：统一 12% 主色底，不再加左侧色条 ============ */
 .nav-item:hover { background: var(--color-surface-hover); }
 .nav-item.is-active { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 .tree-note:hover { background: var(--color-surface-hover); }
 .tree-note.is-selected { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 .root-folder-row.is-active { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
 
-/* 主色条：选中底色（12%）与 hover 只差 4% 透明度，在半透明的亚克力侧边栏上
-   根本分辨不出「选中」和「鼠标划过」。补一条 3px 主色竖条后一眼可辨，同时
-   **不必**继续加深底色 —— 加深会破坏明暗两套主题的一致性。
-   上下各内缩 5px 给相邻行留呼吸感；pointer-events:none 保证它不吃点击。
-   注意 .tree-note 带内联 paddingLeft:24px：色条用 left:0，因此仍贴在行的
-   左边缘、不跟着缩进走（缩进由 padding 给），这正是想要的效果。 */
-.nav-item.is-active::before,
-.tree-note.is-selected::before,
-.root-folder-row.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 5px;
-  bottom: 5px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--color-primary);
-  pointer-events: none;
+/* 选中态用「底色 + 主色文字」，不再叠一条 3px 竖条。
+   竖条在多层文件夹里会和缩进线形成第二套参考线，窄侧栏里读起来比选中本身更抢眼。 */
+.nav-item:focus-visible,
+.tree-note:focus-visible,
+.root-folder-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .tree-note {
@@ -1097,7 +1090,7 @@ async function applyDndTarget({ source, targetKind, targetPath, targetFolderCont
 
 .tree-note .drop-indicator {
   position: absolute;
-  left: 20px;
+  left: 28px;
   right: 6px;
   height: 2px;
   background: var(--color-primary);

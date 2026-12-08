@@ -320,3 +320,31 @@ describe('侧边栏 · 收起态窄栏在关闭毛玻璃时不塌（源文本）
     expect(rail[0]).toContain('backdrop-filter')
   })
 })
+
+describe('侧边栏 · 文件夹单击即展开（真挂载）', () => {
+  /**
+   * 回归的是「动作只走一条通道」：
+   * 旧实现里 FolderNode 既调 ctx.request.toggleFolder 又 emit('toggle-folder')，
+   * Sidebar 两边都接，切换两次 = 抵消。表现就是点箭头、点文件夹都没反应，
+   * 只有右键菜单里的「打开文件夹」（单一调用）能展开。
+   */
+  it('单击文件夹行 → 选中并展开；再点一次折叠', async () => {
+    const { noteStore } = await mountSidebar()
+    noteStore.notes.push({ ...makeNote('n2', '周报'), folder: '工作' })
+    await nextTick()
+
+    expect(noteStore.expandedFolders, '初始不该展开').not.toContain('工作')
+    const row = host.querySelector('.folder-row')
+    expect(row, '应渲染出「工作」文件夹行').toBeTruthy()
+
+    row.click()
+    await nextTick()
+    expect(noteStore.selectedFolder).toBe('工作')
+    expect(noteStore.expandedFolders, '单击一次就该展开').toContain('工作')
+    expect(host.querySelectorAll('.note-row').length, '展开后子笔记应出现在 DOM 里').toBe(1)
+
+    row.click()
+    await nextTick()
+    expect(noteStore.expandedFolders, '再点一次应折叠').not.toContain('工作')
+  })
+})

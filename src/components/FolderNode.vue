@@ -6,13 +6,16 @@
   >
     <!-- =============== Folder Row =============== -->
     <div
-      class="folder-row flex items-center gap-1.5 h-9 pr-1 rounded-md cursor-pointer transition-all duration-150 ease-out relative"
+      class="folder-row flex items-center gap-1.5 h-8 pr-1 rounded-md cursor-pointer transition-colors duration-150 ease-out relative"
       :class="{
         'is-selected': isSelected,
         'is-drop-target': dropState.kind === 'folder' && dropState.path === folder.path
       }"
       :style="{ paddingLeft: `${indentPx}px` }"
       draggable="true"
+      tabindex="0"
+      @keydown.enter.prevent="onFolderClick"
+      @keydown.space.prevent="onFolderClick"
       @click.stop="onFolderClick"
       @dblclick.stop="startRename(folder.path, 'folder')"
       @contextmenu="openContextMenu($event, 'folder', folder.path)"
@@ -30,16 +33,22 @@
         ></span>
       </template>
 
+      <!-- 折叠箭头：空目录不显示箭头，但保留同宽占位，
+           否则同一层的文件夹名会一个左一个右、竖向对不齐。 -->
       <span
         class="chevron flex items-center justify-center rounded transition-all duration-200 shrink-0"
-        :class="{ 'is-open': isExpanded }"
+        :class="{ 'is-open': isExpanded, 'is-empty': !hasChildren }"
         @click.stop="toggleOnly"
       >
-        <ChevronRight class="w-3 h-3" :style="{ color: 'var(--color-text-tertiary)' }" />
+        <ChevronRight
+          v-if="hasChildren"
+          class="w-3 h-3"
+          :style="{ color: 'var(--color-text-tertiary)' }"
+        />
       </span>
 
       <component
-        :is="isExpanded ? FolderOpen : Folder"
+        :is="isExpanded && hasChildren ? FolderOpen : Folder"
         class="w-4 h-4 shrink-0 transition-colors"
         :style="{ color: isSelected ? 'var(--color-primary)' : 'var(--color-text-tertiary)' }"
       />
@@ -70,9 +79,11 @@
         @mousedown.stop
       />
 
+      <!-- 计数始终用三级文字色：选中态已由底色 + 主色标题表达，
+           再把计数也染成主色会让整行变成一块蓝，层级反而更糊。 -->
       <span
         class="text-[11px] tabular-nums shrink-0"
-        :style="{ color: isSelected ? 'var(--color-primary)' : 'var(--color-text-tertiary)' }"
+        :style="{ color: 'var(--color-text-tertiary)' }"
       >{{ folderNotes.length }}</span>
 
       <!-- Hover Actions -->
@@ -118,13 +129,16 @@
         <!-- Child notes -->
         <template v-for="note in folderNotes" :key="note.id">
           <div
-            class="note-row flex items-center gap-1.5 h-8 pr-1 rounded-md cursor-pointer transition-all duration-150 relative"
+            class="note-row flex items-center gap-1.5 h-8 pr-1 rounded-md cursor-pointer transition-colors duration-150 relative"
             :class="{
               'is-selected': currentNoteId === note.id,
               'is-drop-target': dropState.kind === 'note' && dropState.path === note.id
             }"
-            :style="{ paddingLeft: `${indentPx + 16}px` }"
+            :style="{ paddingLeft: `${indentPx + 40}px` }"
             draggable="true"
+            tabindex="0"
+            @keydown.enter.prevent="$emit('open-note', note.id)"
+            @keydown.space.prevent="$emit('open-note', note.id)"
             @click.stop="$emit('open-note', note.id)"
             @dblclick.stop="startRename(note.id, 'note')"
             @contextmenu="openContextMenu($event, 'note', note.id)"
@@ -134,7 +148,9 @@
             @drop.prevent.stop="onDrop($event, 'note', note.id)"
             @dragend="onDragEnd"
           >
-            <template v-for="i in (depth + 1)" :key="'vnl'+i">
+            <!-- 缩进参考线：笔记是叶子节点，层级比所在文件夹深一级，
+                 所以画 depth+2 条，和下一层文件夹行（i ≤ depth+2）对齐。 -->
+            <template v-for="i in (depth + 2)" :key="'vnl'+i">
               <span
                 class="indent-line"
                 :style="{ left: `${i * 16 + 4}px` }"
@@ -142,7 +158,7 @@
             </template>
 
             <FileText
-              class="w-3.5 h-3.5 shrink-0 transition-colors ml-4"
+              class="w-3.5 h-3.5 shrink-0 transition-colors"
               :style="{ color: currentNoteId === note.id ? 'var(--color-primary)' : 'var(--color-text-tertiary)' }"
             />
             <span
@@ -158,7 +174,7 @@
               ref="renameInputRef"
               v-model="editing.value"
               type="text"
-              class="text-[13px] flex-1 rounded px-1.5 py-0.5 outline-none bg-transparent ml-4"
+              class="text-[13px] flex-1 rounded px-1.5 py-0.5 outline-none bg-transparent"
               :style="{
                 color: 'var(--color-text-primary)',
                 border: '1px solid var(--color-primary)',
@@ -194,14 +210,6 @@
           :notes="notes"
           :current-note-id="currentNoteId"
           @open-note="(id) => $emit('open-note', id)"
-          @context-menu="(payload) => $emit('context-menu', payload)"
-          @dnd="(payload) => $emit('dnd', payload)"
-          @rename="(payload) => $emit('rename', payload)"
-          @create-note="(payload) => $emit('create-note', payload)"
-          @create-folder="(payload) => $emit('create-folder', payload)"
-          @delete-item="(payload) => $emit('delete-item', payload)"
-          @toggle-folder="(p) => $emit('toggle-folder', p)"
-          @select-folder="(p) => $emit('select-folder', p)"
         />
       </div>
     </Transition>
@@ -240,19 +248,12 @@ const props = defineProps({
   currentNoteId: { type: [String, null], default: null }
 })
 
-const emit = defineEmits([
-  'open-note',
-  'context-menu',
-  'dnd',
-  'rename',
-  'create-note',
-  'create-folder',
-  'delete-item',
-  'toggle-folder',
-  'select-folder'
-])
-
-// FolderNode 会在 script 动作点主动 emit（除模板里嵌套转发外），所以需要 emit 句柄。
+/**
+ * 只保留 open-note 这一个纯事件型出口。
+ * 其余动作（展开/选中/右键/拖放/新建/删除/重命名）统一走注入的 ctx.request 一条
+ * 通道 —— 两边都发会让 Sidebar 处理两次：展开互相抵消、新建笔记变两篇。
+ */
+const emit = defineEmits(['open-note'])
 
 // 注：dndCtxKey / createDndCtx 统一从 folderDnd 共享模块导入
 //   这样 Sidebar 能用同一 key provide 真实回调，否则 FolderNode 顶层将退回 stub，
@@ -271,7 +272,18 @@ const renameInputRef = ctx.renameInputRef
 
 const indentPx = computed(() => props.depth * 16 + 8)
 const isExpanded = computed(() => props.expandedFolders.includes(props.folder.path))
-const isSelected = computed(() => props.selectedFolder === props.folder.path)
+/**
+ * 文件夹行的高亮。
+ *
+ * 当前笔记就在这个目录里时**不再**给文件夹行上底色：否则「目录 + 笔记」两行同时
+ * 被染成同一块色，反而看不出当前到底停在哪一篇。此时由笔记行单独表达位置，
+ * 文件夹只靠展开态（⌄ / 打开图标）表明它是容器。
+ */
+const isSelected = computed(() => {
+  if (props.selectedFolder !== props.folder.path) return false
+  const active = props.notes.find(n => n.id === props.currentNoteId)
+  return !active || active.folder !== props.folder.path
+})
 const folderNotes = computed(() => {
   const list = props.notes.filter(n => n.folder === props.folder.path)
   return [...list].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
@@ -280,20 +292,24 @@ const sortedChildren = computed(() => {
   const list = [...(props.folder.children || [])]
   return list.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
 })
+// 空文件夹不显示折叠箭头：箭头代表「这里能展开」，点了没反应最容易被当成 bug。
+const hasChildren = computed(() => folderNotes.value.length > 0 || sortedChildren.value.length > 0)
 
 function toggleOnly() {
+  if (!hasChildren.value) return
   ctx.request.toggleFolder(props.folder.path)
-  emit('toggle-folder', props.folder.path)
 }
+/**
+ * 单击文件夹行 = 选中 + 展开/折叠一次完成。
+ *
+ * 旧实现是「未选中时只选中、已选中才切换」，于是第一次点击行没有任何可见变化，
+ * 只能靠右键菜单里的「打开文件夹」，或者先点一次选中、再点一次展开 ——
+ * 文件树里点一下就该开，这是最基本的手感。
+ * 双击重命名仍是两次 click，展开态会来回切换一次后回到原状，不影响结果。
+ */
 function onFolderClick() {
-  // 选中文件夹 + 切换展开
-  if (props.selectedFolder !== props.folder.path) {
-    ctx.request.selectFolder(props.folder.path)
-    emit('select-folder', props.folder.path)
-  } else {
-    ctx.request.toggleFolder(props.folder.path)
-    emit('toggle-folder', props.folder.path)
-  }
+  ctx.request.selectFolder(props.folder.path)
+  toggleOnly()
 }
 
 // ====== 右键菜单（冒泡给 Sidebar 统一渲染）======
@@ -311,7 +327,6 @@ function openContextMenu(e, kind, target) {
     sourceFolder: props.folder.path
   }
   ctx.request.contextMenu(payload)
-  emit('context-menu', payload)
 }
 
 // ====== 重命名 ======
@@ -339,7 +354,6 @@ function commitRename() {
   if (v && v !== (editing.type === 'folder' ? props.folder.name : (props.notes.find(n => n.id === editing.target)?.title || ''))) {
     const payload = { type: editing.type, target: editing.target, value: v }
     ctx.onRenameComplete(payload)
-    emit('rename', payload)
   }
   cancelRename()
 }
@@ -376,7 +390,6 @@ function onDialogCancel () {
 function createNoteInFolder(folderPath) {
   const payload = { folder: folderPath }
   ctx.request.createNote(payload)
-  emit('create-note', payload)
 }
 async function createSubfolder(folderPath) {
   const name = await askDialog({
@@ -392,7 +405,6 @@ async function createSubfolder(folderPath) {
   const path = folderPath ? `${folderPath}/${normalizedName}` : normalizedName
   const payload = { path }
   ctx.request.createFolder(payload)
-  emit('create-folder', payload)
 }
 
 // ====== HTML5 DnD ======
@@ -461,7 +473,6 @@ function onDrop(e, kind, pathOrId) {
     parentPath: props.parentPath
   }
   ctx.request.move(payload)
-  emit('dnd', payload)
   clearDropState()
 }
 </script>
@@ -476,26 +487,18 @@ function onDrop(e, kind, pathOrId) {
   background: var(--color-surface-hover);
 }
 
+/* 选中态只保留底色 + 主色标题，不再画左侧竖条。
+   竖条虽然醒目，但每层文件夹各一根、还会被缩进线打断，视觉上像第二套缩进参考线，
+   在窄侧栏里比「选中」本身更抢眼。 */
 .folder-row.is-selected,
 .note-row.is-selected {
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
-/* 选中态左侧主色条：光靠 12% 底色在亚克力半透明背景上太弱，跟 hover 只差 4%
-   透明度，扫一眼分不出「选中」和「鼠标划过」。补一条 3px 主色竖条后，明暗两套
-   主题下都能立刻认出选中行，同时**不需要**继续加深底色（加深会破坏主题一致性）。
-   上下各内缩 5px，给相邻行留出呼吸感；pointer-events:none 保证它不吃点击。 */
-.folder-row.is-selected::before,
-.note-row.is-selected::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 5px;
-  bottom: 5px;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  background: var(--color-primary);
-  pointer-events: none;
+.folder-row:focus-visible,
+.note-row:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
 }
 
 .indent-line {
@@ -504,15 +507,17 @@ function onDrop(e, kind, pathOrId) {
   bottom: 0;
   width: 1px;
   background: var(--color-border);
-  opacity: 0.9;
+  opacity: 0.55;
   pointer-events: none;
 }
-[data-theme='dark'] .indent-line { opacity: 0.25; }
+[data-theme='dark'] .indent-line { opacity: 0.18; }
 
 .chevron {
   width: 18px;
   height: 18px;
 }
+/* 空文件夹：保留 18px 占位，只有箭头本身隐藏 —— 去掉占位会让同层名字左右错位 */
+.chevron.is-empty { cursor: default; }
 .chevron.is-open svg { transform: rotate(90deg); }
 .chevron svg { transition: transform 0.2s ease; }
 
@@ -521,7 +526,9 @@ function onDrop(e, kind, pathOrId) {
 .folder-row.is-drop-target,
 .note-row.is-drop-target {
   background: color-mix(in srgb, var(--color-primary) 15%, transparent);
-  border: 1px dashed var(--color-primary);
+  /* 用 outline 而不是 border：border 会占 1px 盒模型，拖到行上时整棵树跟着抖动 */
+  outline: 1px dashed var(--color-primary);
+  outline-offset: -1px;
 }
 
 .drop-indicator {

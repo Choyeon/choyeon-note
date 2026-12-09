@@ -135,7 +135,12 @@
               </div>
             </header>
 
-            <div ref="contentRef" class="markdown-body" v-html="renderedContent"></div>
+            <div
+              ref="contentRef"
+              class="markdown-body"
+              v-html="renderedContent"
+              @click="onContentClick"
+            ></div>
 
             <!-- 上一篇 / 下一篇：按列表当前排序走，顺序与用户在列表里看到的一致 -->
             <nav class="reading-nav">
@@ -201,6 +206,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useNoteStore } from '@/stores/note'
 import { useAppStore } from '@/stores/app'
 import { renderMarkdown, renderMermaidInContainer } from '@/utils/markdown'
+import { enhanceCodeBlocks, handleCodeBlockCopyClick } from '@/utils/codeBlockCopy'
 import { computeTextStats, estimateReadingMinutes } from '@/utils/textStats'
 import { formatDate } from '@/utils/format'
 import {
@@ -354,6 +360,11 @@ function openNote(note) {
   if (note && note.id) router.push(`/reading/${note.id}`)
 }
 
+/** 代码块复制：v-html 重渲染会换掉整棵树，按钮统一走容器上的事件委托 */
+function onContentClick (event) {
+  handleCodeBlockCopyClick(event)
+}
+
 // ---------------------------------------------------------------------------
 // 渲染 / 路由
 // ---------------------------------------------------------------------------
@@ -361,6 +372,7 @@ function openNote(note) {
 async function renderContent() {
   await nextTick()
   if (contentRef.value) {
+    enhanceCodeBlocks(contentRef.value)
     renderMermaidInContainer(contentRef.value)
   }
   collectOutline()

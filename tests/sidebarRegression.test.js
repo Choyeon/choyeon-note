@@ -348,3 +348,19 @@ describe('侧边栏 · 文件夹单击即展开（真挂载）', () => {
     expect(noteStore.expandedFolders, '再点一次应折叠').not.toContain('工作')
   })
 })
+
+describe('侧边栏 · 父目录计数包含子目录（真挂载）', () => {
+  it('上层文件夹显示所有后代笔记数，而不是只算本层', async () => {
+    const { noteStore } = await mountSidebar()
+    noteStore.notes.push({ ...makeNote('n2', '上层'), folder: '项目' })
+    noteStore.notes.push({ ...makeNote('n3', '子层一'), folder: '项目/设计' })
+    noteStore.notes.push({ ...makeNote('n4', '孙层'), folder: '项目/设计/图标' })
+    await nextTick()
+
+    const row = host.querySelector('.folder-row')
+    expect(row, '应渲染出「项目」文件夹行').toBeTruthy()
+    // 行右侧的计数（来自 totalNoteCount）：1 本层 + 1 子层 + 1 孙层
+    const count = row.querySelector('.tabular-nums')
+    expect(count.textContent.trim()).toBe('3')
+  })
+})

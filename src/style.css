@@ -2344,7 +2344,8 @@ html.electron-app #app {
   border-radius: 10px;
   overflow: auto;
   position: relative;
-  padding: 16px 16px 14px;
+  /* 顶部留出一条 22px 的工具栏：左侧语言角标、右侧复制按钮，代码正文从 30px 开始 */
+  padding: 30px 16px 14px;
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border-light);
   box-shadow: var(--shadow-xs);
@@ -2354,13 +2355,55 @@ html.electron-app #app {
 .markdown-body pre.code-block::before {
   content: attr(data-lang);
   position: absolute;
-  top: 6px;
-  right: 10px;
+  top: 9px;
+  left: 12px;
+  right: auto;
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
   font-family: var(--font-mono);
+}
+
+/* 代码块复制按钮：阅读视图（pre 内）与实时预览（CodeMirror widget）共用一套外观。
+   平时半透明存在、悬停加深，避免每一块代码右上角都挂一个高对比按钮抢注意力。 */
+.code-copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--color-text-tertiary);
+  background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+  border: 1px solid var(--color-border-light);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+}
+.code-copy-btn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+  border-color: var(--color-border);
+  opacity: 1;
+}
+.code-copy-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+  opacity: 1;
+}
+.code-copy-btn.is-copied {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  opacity: 1;
+}
+.code-copy-btn.is-failed {
+  color: var(--state-error);
+  border-color: var(--state-error);
+  opacity: 1;
 }
 .markdown-body pre.code-block code.hljs {
   background: transparent !important;

@@ -7,7 +7,7 @@ import { FENCE_RE, FRONTMATTER_RE, CALLOUT_RE, TABLE_DELIM_CELL_RE } from './con
 /**
  * CodeMirror 的 Text 是不可变持久结构，同一引用即可作为文档版本号；文档变化时
  * 会产生新对象。使用 WeakMap 可让旧文档对象被回收时自动释放缓存，避免泄漏。
- * collectActiveLines 依赖 selection 而不只依赖 doc，因此明确不纳入这层缓存。
+ * collectCursorLines 依赖 selection 而不只依赖 doc，因此明确不纳入这层缓存。
  */
 const scanCache = new WeakMap()
 
@@ -117,21 +117,24 @@ export function collectTables (state, skipLines) {
 }
 
 /**
- * 光标 / 选区覆盖到的行：这些行永远保持源码，保证语法本身可编辑。
- * 此结果依赖 selection，即使 doc 引用不变也可能变化，因此不能记忆化。
+ * 光标驻留的行（只看 selection.head，**不看整个选区**）。
+ *
+ * 为什么不能用整段选区：拖选经常跨过标题 / 列表 / 引用 / 空行，那些行会同时退回
+ * 源码态 —— 标题缩回正文字号、列表丢掉内边距、空行恢复满高，于是被选中的文字
+ * 在鼠标底下整片位移。只有光标真正停在某一行，才需要露出那一行的语法标记。
+ *
+ * 依赖 selection（doc 引用不变也可能变化），因此不参与 scan 的文档级记忆化。
  */
-export function collectActiveLines (state) {
+export function collectCursorLines (state) {
   const lines = new Set()
   for (const range of state.selection.ranges) {
-    const startLine = state.doc.lineAt(range.from).number
-    const endLine = state.doc.lineAt(range.to).number
-    for (let n = startLine; n <= endLine; n++) lines.add(n)
+    lines.add(state.doc.lineAt(range.head).number)
   }
   return lines
 }
 
-export function activeLinesIntersect (activeLines, start, end) {
-  for (let n = start; n <= end; n++) if (activeLines.has(n)) return true
+export function cursorLinesIntersect (cursorLines, start, end) {
+  for (let n = start; n <= end; n++) if (cursorLines.has(n)) return true
   return false
 }
 

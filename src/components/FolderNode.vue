@@ -84,7 +84,7 @@
       <span
         class="text-[11px] tabular-nums shrink-0"
         :style="{ color: 'var(--color-text-tertiary)' }"
-      >{{ folderNotes.length }}</span>
+      >{{ totalNoteCount }}</span>
 
       <!-- Hover Actions -->
       <span class="row-actions flex items-center gap-0.5 ml-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -292,8 +292,23 @@ const sortedChildren = computed(() => {
   const list = [...(props.folder.children || [])]
   return list.sort((a, b) => a.name.localeCompare(b.name, 'zh'))
 })
+/**
+ * 目录下（含所有子目录）的笔记总数。
+ *
+ * 之前显示的是 folderNotes.length —— 只算「直接躺在本层」的笔记，于是父目录明明
+ * 有子目录、子目录里也有笔记，父行右侧却显示 0。侧边栏里这个数字是「里面有多少
+ * 内容」的唯一提示，必须递归统计。
+ */
+const totalNoteCount = computed(() => {
+  const self = props.folder.path
+  const prefix = self + '/'
+  return props.notes.filter(n => {
+    const folder = n.folder || ''
+    return folder === self || folder.startsWith(prefix)
+  }).length
+})
 // 空文件夹不显示折叠箭头：箭头代表「这里能展开」，点了没反应最容易被当成 bug。
-const hasChildren = computed(() => folderNotes.value.length > 0 || sortedChildren.value.length > 0)
+const hasChildren = computed(() => totalNoteCount.value > 0 || sortedChildren.value.length > 0)
 
 function toggleOnly() {
   if (!hasChildren.value) return

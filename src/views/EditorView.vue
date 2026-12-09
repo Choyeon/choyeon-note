@@ -136,7 +136,13 @@
             <p class="text-base">这篇笔记还是空的</p>
             <p class="text-sm mt-2">切换到编辑或实时模式开始创作</p>
           </div>
-          <div v-else ref="previewBodyRef" class="markdown-body notion-preview unified-editor" v-html="renderedContent"></div>
+          <div
+            v-else
+            ref="previewBodyRef"
+            class="markdown-body notion-preview unified-editor"
+            v-html="renderedContent"
+            @click="onPreviewBodyClick"
+          ></div>
         </div>
       </div>
 
@@ -218,6 +224,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useNoteStore } from '@/stores/note'
 import { useAppStore } from '@/stores/app'
 import { renderMarkdown, renderMermaidInContainer } from '@/utils/markdown'
+import { enhanceCodeBlocks, handleCodeBlockCopyClick } from '@/utils/codeBlockCopy'
 import { suggestCorrections } from '@/utils/spellcheck'
 import { formatBinding, isMac } from '@/constants/shortcuts'
 import { formatDate } from '@/utils/format'
@@ -648,6 +655,14 @@ async function copyText(text) {
   return copied
 }
 
+/**
+ * 阅读视图里的代码块复制按钮走事件委托：v-html 每次重渲染都会换掉整棵 DOM，
+ * 逐个绑事件会漏、会泄漏；容器上绑一次最稳。
+ */
+function onPreviewBodyClick (event) {
+  handleCodeBlockCopyClick(event)
+}
+
 // =========================== 浮动选区工具栏 ===========================
 /** 显隐判定留在父级（要看当前模式与选区），坐标换算交给工具栏自己 */
 function onSelectionChange(info) {
@@ -797,7 +812,10 @@ watch(() => noteStore.notes.length, () => {
 watch([content, editorMode], async () => {
   if (editorMode.value === 'preview') {
     await nextTick()
-    if (previewBodyRef.value) renderMermaidInContainer(previewBodyRef.value)
+    if (previewBodyRef.value) {
+      enhanceCodeBlocks(previewBodyRef.value)
+      renderMermaidInContainer(previewBodyRef.value)
+    }
   }
 })
 
@@ -819,6 +837,7 @@ onMounted(async () => {
   // 模式现在会持久化：若上次退出时停留在阅读模式，进来后需要先渲染一次 mermaid
   await nextTick()
   if (editorMode.value === 'preview' && previewBodyRef.value) {
+    enhanceCodeBlocks(previewBodyRef.value)
     renderMermaidInContainer(previewBodyRef.value)
   }
   // T12：把「跑编辑器命令」的能力注册进 store，命令面板据此显示 / 执行 editor scope 命令。

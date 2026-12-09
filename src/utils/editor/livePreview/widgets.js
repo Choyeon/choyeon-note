@@ -1,5 +1,6 @@
 import { WidgetType } from '@codemirror/view'
 import { renderInlineHtml } from './inline.js'
+import { createCopyButton, copyCodeText } from '@/utils/codeBlockCopy.js'
 
 // ---------------------------------------------------------------------------
 // Widgets
@@ -259,8 +260,50 @@ class ImageWidget extends WidgetType {
   }
 }
 
+
+/**
+ * 代码块右上角的「复制」按钮。
+ *
+ * 挂在围栏行的行尾（见 blocks.js appendCodeBlock）：围栏行本身带 position:relative，
+ * 按钮用 CSS 绝对定位到右上角，不参与文本流、不影响行高，也不会挤动代码。
+ */
+class CodeCopyWidget extends WidgetType {
+  constructor(code, lang) {
+    super()
+    this.code = code
+    this.lang = lang || ''
+  }
+
+  eq(other) {
+    return other.code === this.code && other.lang === this.lang
+  }
+
+  toDOM() {
+    const btn = createCopyButton()
+    btn.classList.add('cm-md-code-copy')
+    // mousedown 阶段就阻止默认行为：否则点按钮会先把光标挪进代码块
+    // （围栏行从渲染态切回源码态，整块会跳一下）
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+    })
+    btn.addEventListener('click', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      copyCodeText(this.code, btn)
+    })
+    return btn
+  }
+
+  // 事件自己处理，CodeMirror 不要再把点击当成编辑器内的光标操作
+  ignoreEvent() {
+    return true
+  }
+}
+
 export {
   CheckboxWidget,
+  CodeCopyWidget,
   HrWidget,
   ListBulletWidget,
   CalloutHeadWidget,

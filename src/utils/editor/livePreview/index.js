@@ -6,8 +6,8 @@ import {
   collectCalloutBlocks,
   collectQuoteBlocks,
   collectFrontmatterLines,
-  collectActiveLines,
-  activeLinesIntersect
+  collectCursorLines,
+  cursorLinesIntersect
 } from './scan.js'
 
 /**
@@ -100,8 +100,9 @@ export function createLivePreviewPlugin(getEnabled) {
           end: state.doc.lineAt(to).number
         }))
 
-        // 光标 / 选区影响到的行：这些行保持源码，保证语法本身可编辑
-        const activeLines = collectActiveLines(state)
+        // 只看光标驻留的行：选区跨过其它行时不该把它们也打回源码态，
+        // 否则拖选时标题缩回正文大小、列表丢掉缩进，整片文字会在鼠标下位移。
+        const cursorLines = collectCursorLines(state)
 
         const { blocks: codeBlocks } = collectCodeBlocks(state)
         const frontmatterLines = collectFrontmatterLines(state)
@@ -123,7 +124,7 @@ export function createLivePreviewPlugin(getEnabled) {
         // 这里只取它的行号索引：命中则整块跳过，避免重复装饰
         const tableByLine = view.state.field(livePreviewTables, false)?.byLine || EMPTY_MAP
 
-        const cursorInRange = (start, end) => activeLinesIntersect(activeLines, start, end)
+        const cursorInRange = (start, end) => cursorLinesIntersect(cursorLines, start, end)
 
         const handledBlocks = new Set()
         const codeTokenCache = new Map()
@@ -172,7 +173,7 @@ export function createLivePreviewPlugin(getEnabled) {
             if (frontmatterLines.has(line.number)) {
               decos.push(Decoration.line({ class: 'cm-md-raw-block' }).range(line.from))
             } else {
-              buildForLine(state, line, decos, activeLines, calloutByLine.get(line.number), quoteByLine.get(line.number))
+              buildForLine(state, line, decos, cursorLines, calloutByLine.get(line.number), quoteByLine.get(line.number))
             }
             if (line.to >= to) break
             pos = line.to + 1
@@ -219,8 +220,8 @@ export {
   collectQuoteBlocks,
   collectFrontmatterLines,
   collectCalloutBlocks,
-  collectActiveLines,
-  activeLinesIntersect,
+  collectCursorLines,
+  cursorLinesIntersect,
   splitTableRow,
   isDelimiterRow,
   alignsFromDelimiter

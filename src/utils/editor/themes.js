@@ -502,7 +502,8 @@ const mdDecorationsTheme = EditorView.theme({
     borderTop: '1px solid var(--color-border-light)',
     borderTopLeftRadius: '10px',
     borderTopRightRadius: '10px',
-    paddingTop: '16px'
+    // 顶部留出工具栏：左侧语言角标、右侧复制按钮（与阅读视图 pre.code-block 一致）
+    paddingTop: '30px'
   },
   '.cm-line.cm-md-code-last': {
     borderBottom: '1px solid var(--color-border-light)',
@@ -510,12 +511,13 @@ const mdDecorationsTheme = EditorView.theme({
     borderBottomRightRadius: '10px',
     paddingBottom: '14px'
   },
-  // 语言角标：与 .markdown-body pre.code-block::before 完全同款
+  // 语言角标：与 .markdown-body pre.code-block::before 完全同款（靠左，右侧留给复制按钮）
   '.cm-line.cm-md-code-first::before': {
     content: 'attr(data-code-lang)',
     position: 'absolute',
-    top: '6px',
-    right: '10px',
+    top: '9px',
+    left: '12px',
+    right: 'auto',
     fontSize: '10px',
     letterSpacing: '0.08em',
     textTransform: 'uppercase',

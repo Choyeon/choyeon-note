@@ -669,9 +669,17 @@ const treeFolders = computed(() => {
       }
     }
   })
-  // 计数：按 folder 全路径匹配
+  // 计数：沿路径逐级向上累加 —— 父目录的 count 要包含所有后代目录里的笔记，
+  // 否则「上层文件夹显示 0、点开却有一堆」。
   noteStore.notes.forEach(n => {
-    if (n.folder && folderMap.has(n.folder)) folderMap.get(n.folder).count++
+    if (!n.folder) return
+    const parts = n.folder.split('/')
+    let acc = ''
+    for (let i = 0; i < parts.length; i++) {
+      acc = acc ? `${acc}/${parts[i]}` : parts[i]
+      const node = folderMap.get(acc)
+      if (node) node.count++
+    }
   })
   // 挂载 parent-child 关系
   folderMap.forEach(node => {

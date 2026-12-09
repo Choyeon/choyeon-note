@@ -160,3 +160,59 @@ describe('不再出现竞品名称', () => {
     expect(editorView).not.toMatch(/实时预览模式（/)
   })
 })
+
+describe('实时预览 · 光标行保留块级样式（选择不再位移）', () => {
+  const index = read('../src/utils/editor/livePreview/index.js')
+
+  it('活动行只看光标（selection.head），不看整段选区', () => {
+    // 拖选跨过标题/列表时，整段选区若都被当成「编辑行」，字号与缩进会集体消失
+    expect(scan).toMatch(/export function collectCursorLines[\s\S]*?range\.head/)
+    expect(scan).not.toMatch(/range\.from\.\.\.|lineAt\(range\.to\)/)
+    expect(index).toContain('collectCursorLines')
+  })
+
+  it('标题 / 列表 / 引用 / callout 的行装饰先于「编辑态 return」', () => {
+    const heading = blocks.slice(blocks.indexOf('const heading = text.match'), blocks.indexOf('// --- 任务项'))
+    expect(heading.indexOf('Decoration.line({ class: `cm-md-heading')).toBeGreaterThan(-1)
+    expect(heading.indexOf('if (editing) return')).toBeGreaterThan(
+      heading.indexOf('Decoration.line({ class: `cm-md-heading')
+    )
+    const list = blocks.slice(blocks.indexOf('const list = text.match'), blocks.indexOf('// --- callout'))
+    expect(list.indexOf('cm-md-list-line')).toBeGreaterThan(-1)
+    expect(list.indexOf('if (editing) return')).toBeGreaterThan(list.indexOf('cm-md-list-line'))
+    const quote = blocks.slice(blocks.indexOf('const quote = text.match'))
+    expect(quote.indexOf('cm-md-quote-line')).toBeGreaterThan(-1)
+    expect(quote.indexOf('if (editing) return')).toBeGreaterThan(quote.indexOf('cm-md-quote-line'))
+  })
+
+  it('空行只在光标真正落上去时恢复满高', () => {
+    expect(blocks).toMatch(/if \(!text\.trim\(\)\) \{\s*if \(!editing\) decos\.push/)
+  })
+})
+
+describe('代码块复制 · 两种模式同一套按钮', () => {
+  const copyUtil = read('../src/utils/codeBlockCopy.js')
+  const reading = read('../src/utils/editor/livePreview/widgets.js')
+
+  it('阅读视图渲染后补按钮，并走容器事件委托', () => {
+    expect(copyUtil).toContain('enhanceCodeBlocks')
+    expect(copyUtil).toContain('handleCodeBlockCopyClick')
+    expect(editorView).toContain('enhanceCodeBlocks')
+    expect(editorView).toContain('handleCodeBlockCopyClick')
+  })
+
+  it('实时预览用 CodeCopyWidget 复刻同一个按钮', () => {
+    expect(reading).toContain('class CodeCopyWidget')
+    expect(reading).toContain('copyCodeText')
+    expect(blocks).toContain('new CodeCopyWidget')
+  })
+
+  it('按钮外观由全局 .code-copy-btn 定义，语言角标让到左上角', () => {
+    expect(css).toContain('.code-copy-btn')
+    const pre = css.slice(css.indexOf('.markdown-body pre.code-block {'), css.indexOf('.markdown-body pre.code-block code.hljs'))
+    expect(pre).toContain('padding: 30px 16px 14px')
+    const badge = css.slice(css.indexOf('.markdown-body pre.code-block::before'), css.indexOf('.code-copy-btn {'))
+    expect(badge).toContain('left: 12px')
+    expect(themes).toContain('paddingTop: \'30px\'')
+  })
+})

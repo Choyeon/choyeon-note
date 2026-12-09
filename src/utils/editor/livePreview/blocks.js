@@ -7,15 +7,15 @@ import {
   FENCE_RE,
   CALLOUT_RE
 } from './constants.js'
-import { HrWidget, ListBulletWidget, CheckboxWidget, TableWidget, CalloutHeadWidget } from './widgets.js'
+import { HrWidget, ListBulletWidget, CheckboxWidget, TableWidget, CalloutHeadWidget, CodeCopyWidget } from './widgets.js'
 import { scanInline } from './inline.js'
 import { highlightCode } from './highlight.js'
 import {
   collectTables,
   collectCodeBlocks,
   collectFrontmatterLines,
-  collectActiveLines,
-  activeLinesIntersect
+  collectCursorLines,
+  cursorLinesIntersect
 } from './scan.js'
 
 // ---------------------------------------------------------------------------
@@ -71,31 +71,31 @@ function blockIndent (level) {
   return 22 + level * 22
 }
 
-export function buildForLine(state, line, decos, activeLines, calloutBlock, quoteBlock) {
+export function buildForLine(state, line, decos, cursorLines, calloutBlock, quoteBlock) {
   const text = line.text
   const from = line.from
-
-  // 光标/选区所在行保持纯源码，保证语法可编辑
-  if (activeLines.has(line.number)) return
+  // 光标真的停在这一行时才露出语法标记。只是「被选区跨过」不算 ——
+  // 否则拖选一段跨标题/列表的文字，这些行会集体退回源码态，整片文字在鼠标下位移。
+  const editing = cursorLines.has(line.number)
 
   // --- 空行 ---
-  // 阅读视图里空行不占高度；编辑器里它是真实一行（约 1.72em），
-  // 不折叠的话每个段落之间都会多出 25px 左右，整篇看起来又松又散。
-  // 这里只压缩视觉高度，文档内容与光标行数都不变；光标落到空行时
-  // activeLines 会命中，恢复原始高度。
+  // 阅读视图里空行不占高度；编辑器里它是真实一行（约 1.72em）。
+  // 只在光标落上去时恢复满高（否则没地方放插字符）；仅被选区跨过时继续折叠。
   if (!text.trim()) {
-    decos.push(Decoration.line({ class: 'cm-md-blank' }).range(from))
+    if (!editing) decos.push(Decoration.line({ class: 'cm-md-blank' }).range(from))
     return
   }
 
   // --- 代码块围栏：整块保持源码（调用方已处理内部行），这里只加块级样式 ---
   if (FENCE_RE.test(text)) {
     decos.push(Decoration.line({ class: 'cm-md-code-fence' }).range(from))
-    const info = text.match(FENCE_RE)
-    if (info && info[2]) {
-      decos.push(
-        Decoration.mark({ class: 'cm-md-code-lang' }).range(from + info[0].length - info[2].length, line.to)
-      )
+    if (!editing) {
+      const info = text.match(FENCE_RE)
+      if (info && info[2]) {
+        decos.push(
+          Decoration.mark({ class: 'cm-md-code-lang' }).range(from + info[0].length - info[2].length, line.to)
+        )
+      }
     }
     return
   }
@@ -105,6 +105,8 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
   // .cm-md-raw-block，buildForLine 根本不会收到那些行。这里若再判一次 FRONTMATTER_RE，
   // 会把文档正中间的 `---` 误当成 frontmatter 围栏并 return，分隔线就永远渲染不出来。
   if (HR_RE.test(text) && !LIST_RE.test(text)) {
+    // 光标落上去时保留源码，否则这根横线没法改、也没法删。
+    if (editing) return
     // 不能带 block:true —— CodeMirror 禁止 plugin 提供 block decoration
     // （会抛 RangeError: Block decorations may not be specified via plugins）。
     // 整行被替换掉，widget 本身就是块级 <div>，视觉上等价。
@@ -115,10 +117,13 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
   }
 
   // --- 标题 ---
+  // 块级字号/间距**始终**保留：以前光标一进标题行就退回 13px，选个标题整篇内容
+  // 都会跟着上下跳。现在只把「隐藏 # 号」这一步留给非编辑态。
   const heading = text.match(HEADING_RE)
   if (heading) {
     const level = heading[1].length
     decos.push(Decoration.line({ class: `cm-md-heading cm-md-h${level}` }).range(from))
+    if (editing) return
     decos.push(Decoration.replace({}).range(from, from + heading[1].length))
     // 标题尾部可选的闭合 # 序列也隐藏
     const closing = heading[3].match(/\s+#+\s*$/)
@@ -141,6 +146,7 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
         attributes: { style: `padding-left:${blockIndent(level)}px` }
       }).range(from)
     )
+    if (editing) return
     const boxStart = from + task[1].length + task[2].length + task[3].length
     const boxEnd = boxStart + 3 // "[ ]" / "[x]"
     // 缩进 + 圆点 + 空格 + 方括号一起换成复选框：任务项不该再出现列表圆点
@@ -158,12 +164,15 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
   if (list) {
     const isOrdered = /^\d/.test(list[2])
     const level = indentLevel(list[1])
+    // 内边距始终保留：光标进入列表行时丢掉 padding，文字会整体左移，
+    // 这也是「选中/点进列表就位移」的来源之一。
     decos.push(
       Decoration.line({
         class: 'cm-md-list-line',
         attributes: { style: `padding-left:${blockIndent(level)}px` }
       }).range(from)
     )
+    if (editing) return
     const markerEnd = from + list[1].length + list[2].length + list[3].length
     const order = isOrdered ? parseInt(list[2], 10) : 0
     // 有序列表保留原始分隔符：`1)` 不该被悄悄改成 `1.`
@@ -180,18 +189,20 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
   // --- callout（`> [!type] 标题`）：优先于普通引用 ---
   const callout = text.match(CALLOUT_RE)
   if (callout || calloutBlock) {
-    const prefix = text.match(QUOTE_PREFIX_RE)
-    const prefixLen = prefix ? prefix[0].length : 0
     const type = callout ? callout[1].toLowerCase() : (calloutBlock ? calloutBlock.type : 'note')
-    const inBlock = Boolean(calloutBlock)
     let role = ''
-    if (inBlock) {
+    if (calloutBlock) {
       if (line.number === calloutBlock.start) role += ' cm-md-callout-first'
       if (line.number === calloutBlock.end) role += ' cm-md-callout-last'
     }
+    // 容器（底色 / 圆角 / 左侧色条）始终保留，编辑时整块不会忽然塌掉
     decos.push(
       Decoration.line({ class: `cm-md-callout cm-md-callout-${type}${role}` }).range(from)
     )
+    if (editing) return
+
+    const prefix = text.match(QUOTE_PREFIX_RE)
+    const prefixLen = prefix ? prefix[0].length : 0
 
     if (callout) {
       const markerStart = from + text.indexOf('[!')
@@ -225,7 +236,6 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
   // --- 普通引用：按块合并成一个盒子 ---
   const quote = text.match(QUOTE_PREFIX_RE)
   if (quote) {
-    const prefixLen = quote[0].length
     const depth = Math.max(1, (quote[2].match(/>/g) || []).length)
     let role = ''
     if (quoteBlock) {
@@ -241,12 +251,14 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
         }
       }).range(from)
     )
-    decos.push(Decoration.replace({}).range(from, from + prefixLen))
-    scanInline(text, from, decos, prefixLen)
+    if (editing) return
+    decos.push(Decoration.replace({}).range(from, from + quote[0].length))
+    scanInline(text, from, decos, quote[0].length)
     return
   }
 
   // --- 普通段落 ---
+  if (editing) return
   scanInline(text, from, decos)
 }
 
@@ -260,6 +272,18 @@ export function buildForLine(state, line, decos, activeLines, calloutBlock, quot
 export function appendCodeBlock (state, block, decos, cursorIn, tokenCache) {
   const first = state.doc.line(block.start)
   const last = state.doc.line(block.end)
+
+  // 代码正文：复制按钮与语法高亮都要用，先统一拼出来（行号 → 偏移量的映射也在这里）
+  const contentStart = block.start + 1
+  const contentEnd = block.closed ? block.end - 1 : block.end
+  const offsets = []
+  let text = ''
+  for (let n = contentStart; n <= contentEnd; n++) {
+    const line = state.doc.line(n)
+    offsets.push({ line: n, from: line.from, start: text.length, len: line.length })
+    text += line.text
+    if (n < contentEnd) text += '\n'
+  }
 
   for (let n = block.start; n <= block.end; n++) {
     const line = state.doc.line(n)
@@ -288,20 +312,19 @@ export function appendCodeBlock (state, block, decos, cursorIn, tokenCache) {
     }
   }
 
-  // ---- 内容行高亮 ----
-  const contentStart = block.start + 1
-  const contentEnd = block.closed ? block.end - 1 : block.end
-  if (contentEnd < contentStart) return
-
-  const offsets = []
-  let text = ''
-  for (let n = contentStart; n <= contentEnd; n++) {
-    const line = state.doc.line(n)
-    offsets.push({ line: n, from: line.from, start: text.length, len: line.length })
-    text += line.text
-    if (n < contentEnd) text += '\n'
+  // 复制按钮挂在首行行尾。首行本身带 position:relative（见 themes.js），按钮绝对定位到
+  // 右上角，既不参与文本流也不影响行高；围栏文本被 replace 掉之后该行元素仍然存在。
+  if (text.trim()) {
+    decos.push(
+      Decoration.widget({
+        widget: new CodeCopyWidget(text, block.lang),
+        side: 1
+      }).range(first.to)
+    )
   }
-  if (!text) return
+
+  // ---- 内容行高亮 ----
+  if (contentEnd < contentStart || !text) return
 
   let tokens = tokenCache.get(block)
   if (tokens === undefined) {
@@ -340,7 +363,7 @@ export function appendCodeBlock (state, block, decos, cursorIn, tokenCache) {
 export function buildTableDecorations (state, getEnabled) {
   if (!getEnabled()) return { set: Decoration.none, byLine: EMPTY_MAP }
   const decos = []
-  const activeLines = collectActiveLines(state)
+  const cursorLines = collectCursorLines(state)
   const { lines: codeBlockLines } = collectCodeBlocks(state)
   const frontmatterLines = collectFrontmatterLines(state)
   // 代码块 / frontmatter 里的 `|` 不参与表格判定（与 marked 一致）
@@ -352,7 +375,7 @@ export function buildTableDecorations (state, getEnabled) {
   for (const t of collectTables(state, skipLines)) {
     for (let n = t.start; n <= t.end; n++) byLine.set(n, t)
     // 光标在表内时退回源码，保证语法可编辑
-    if (activeLinesIntersect(activeLines, t.start, t.end)) continue
+    if (cursorLinesIntersect(cursorLines, t.start, t.end)) continue
     decos.push(
       Decoration.replace({ widget: new TableWidget(t), block: true }).range(
         state.doc.line(t.start).from,

@@ -1872,7 +1872,10 @@ html.electron-app #app {
   border-radius: var(--radius-md);
   padding: 16px;
   margin: 0;
-  overflow-x: auto;
+  /* 任何 pre 都不横向滚动：长行自动折行，避免阅读时出现横向滚动条 */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
 }
 
 [data-theme='dark'] .markdown-body pre {
@@ -2342,7 +2345,11 @@ html.electron-app #app {
 }
 .markdown-body pre.code-block {
   border-radius: 10px;
-  overflow: auto;
+  /* 代码块不再横向滚动：长行按原文换行显示（保留缩进），只在必要时断词。
+     overflow 留 hidden 是兜底 —— 正常情况下 pre-wrap + anywhere 已经把内容约束在盒内。 */
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   position: relative;
   /* 顶部留出一条 22px 的工具栏：左侧语言角标、右侧复制按钮，代码正文从 30px 开始 */
   padding: 30px 16px 14px;
@@ -2862,5 +2869,6 @@ a.wikilink.is-unresolved::after {
 }
 
 /* ========= end of append ========= */
+
 
 

@@ -216,3 +216,27 @@ describe('代码块复制 · 两种模式同一套按钮', () => {
     expect(themes).toContain('paddingTop: \'30px\'')
   })
 })
+
+describe('代码块 · 长行自动换行，不出现横向滚动条', () => {
+  it('阅读视图的 pre 改为折行且不再横向滚动', () => {
+    const pre = css.slice(
+      css.indexOf('.markdown-body pre.code-block {'),
+      css.indexOf('.markdown-body pre.code-block::before')
+    )
+    expect(pre).toContain('white-space: pre-wrap')
+    expect(pre).toContain('overflow-wrap: anywhere')
+    expect(pre).not.toContain('overflow: auto')
+    expect(pre).not.toContain('overflow-x: auto')
+    // 裸 pre 也不能横向滚动
+    const base = css.slice(css.indexOf('.markdown-body pre {'), css.indexOf("[data-theme='dark'] .markdown-body pre {"))
+    expect(base).toContain('white-space: pre-wrap')
+    expect(base).not.toContain('overflow-x: auto')
+  })
+
+  it('实时预览隐藏闭合围栏后整行塌成 0 高，盒底不再留灰带', () => {
+    expect(blocks).toContain('cm-line-hidden-fence')
+    expect(blocks).toContain('lastVisible')
+    expect(themes).toContain("'.cm-line.cm-line-hidden-fence'")
+    expect(themes).toMatch(/cm-line-hidden-fence[\s\S]{0,120}height: '0'/)
+  })
+})

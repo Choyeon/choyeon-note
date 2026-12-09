@@ -285,11 +285,21 @@ export function appendCodeBlock (state, block, decos, cursorIn, tokenCache) {
     if (n < contentEnd) text += '\n'
   }
 
+  // 闭合围栏在非编辑态会被整行隐藏。如果仍按普通行渲染，它会以「一行空白 + 底色」
+  // 的形式留在盒子底部，形成一条和正文之间有缝的灰带（阅读视图没有这截）。
+  // 这里把「底边角色」交给最后一条内容行，围栏行自己塌成 0 高。
+  const hideClosingFence = block.closed && block.end > block.start && !cursorIn
+  const lastVisible = hideClosingFence ? block.end - 1 : block.end
+
   for (let n = block.start; n <= block.end; n++) {
     const line = state.doc.line(n)
+    if (n === block.end && hideClosingFence) {
+      decos.push(Decoration.line({ class: 'cm-line-hidden-fence' }).range(line.from))
+      continue
+    }
     const role = n === block.start
       ? `cm-md-code-first${cursorIn ? ' cm-md-code-editing' : ''}`
-      : (n === block.end ? 'cm-md-code-last' : 'cm-md-code-mid')
+      : (n === lastVisible ? 'cm-md-code-last' : 'cm-md-code-mid')
     const attributes = n === block.start
       ? { 'data-code-lang': block.lang || 'text' }
       : undefined

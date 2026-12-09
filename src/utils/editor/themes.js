@@ -528,6 +528,15 @@ const mdDecorationsTheme = EditorView.theme({
   '.cm-line.cm-md-code-first.cm-md-code-editing::before': { content: 'none' },
   '.cm-line.cm-md-code-fence': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
   '.cm-md-code-lang': { color: 'var(--color-text-tertiary)', fontStyle: 'italic' },
+  // 被隐藏的闭合围栏：整行塌成 0 高，不再在代码盒底部留一条灰带
+  '.cm-line.cm-line-hidden-fence': {
+    height: '0',
+    lineHeight: '0',
+    padding: '0',
+    border: '0',
+    background: 'transparent',
+    overflow: 'hidden'
+  },
   '.cm-line.cm-md-raw-block': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
   // 注：`.cm-md-frontmatter-fence` 已随 buildForLine 里那段 frontmatter 分支一起移除 ——
   // frontmatter 整段现在由 collectFrontmatterLines 负责，统一走 .cm-md-raw-block。

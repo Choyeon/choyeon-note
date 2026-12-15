@@ -1,6 +1,6 @@
 [package]
 name = "choyeon-note"
-version = "2.2.1"
+version = "2.2.2"
 description = "Choyeon Note - Tauri desktop Markdown notebook"
 authors = ["Choyeon"]
 license = "MIT"

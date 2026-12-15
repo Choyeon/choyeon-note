@@ -18,6 +18,7 @@
         @click.self="close"
       >
         <div
+          ref="panelRef"
           class="sc-panel"
           role="dialog"
           aria-modal="true"
@@ -48,7 +49,7 @@
               type="text"
               placeholder="搜索命令或按键…（如「加粗」「Ctrl」）"
               aria-label="搜索快捷键"
-              @keydown.esc.prevent="close"
+              @keydown.esc="onInputEscape"
             />
             <button
               v-if="query"
@@ -123,9 +124,10 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
+import { isComposingEvent, useOverlayFocus } from '@/composables/useOverlayFocus'
 import {
   SHORTCUTS,
   SHORTCUT_CATEGORIES,
@@ -141,6 +143,13 @@ const router = useRouter()
 /** 搜索词（唯一一份本地状态；面板的开关状态在 store 里，这里刻意不复制） */
 const query = ref('')
 const inputRef = ref(null)
+const panelRef = ref(null)
+useOverlayFocus({
+  panelRef,
+  isOpen: () => appStore.shortcutCheatsheetOpen,
+  initialFocusRef: inputRef,
+  onKeydown
+})
 
 /**
  * 关键词切分：空格分隔的多个词之间是「与」关系。
@@ -279,21 +288,24 @@ function openSettings () {
   router.push('/settings')
 }
 
-/**
- * 全局 Escape 兜底：焦点可能不在输入框（例如点过行内元素之后），
- * 只在 window 上挂一处监听即可。与 QuickSwitcher.vue 的规范保持一致 ——
- * onMounted 注册、onUnmounted 摘除，绝不留下常驻监听。
- */
-function onWindowKeydown (e) {
-  if (!appStore.shortcutCheatsheetOpen) return
-  // IME 组字中的 Escape 是取消候选词，不能拿去关面板
-  if (e.isComposing === true || e.keyCode === 229) return
-  if (e.key !== 'Escape') return
+/** 输入法组字中的 Esc 用于取消候选词，不关闭面板 */
+function onInputEscape (e) {
+  if (isComposingEvent(e)) return
   e.preventDefault()
   close()
 }
 
-// 打开时重置搜索词并把焦点落到搜索框；v-if 让输入框在下一帧才存在，故用 nextTick
+/** 弹层内全局按键：Esc 关闭（焦点不在输入框时也生效） */
+function onKeydown (e) {
+  if (!appStore.shortcutCheatsheetOpen) return false
+  if (e.key === 'Escape') {
+    close()
+    return true
+  }
+  return false
+}
+
+// 打开时重置搜索词（焦点由 useOverlayFocus 统一落到搜索框）
 watch(
   () => appStore.shortcutCheatsheetOpen,
   async (open) => {
@@ -303,14 +315,6 @@ watch(
     inputRef.value?.focus?.()
   }
 )
-
-onMounted(() => {
-  window.addEventListener('keydown', onWindowKeydown)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('keydown', onWindowKeydown)
-})
 </script>
 
 <style scoped>

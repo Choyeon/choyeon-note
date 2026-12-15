@@ -92,8 +92,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { AlertTriangle, HardDrive, PencilLine } from 'lucide-vue-next'
+import { useOverlayFocus } from '@/composables/useOverlayFocus'
 
 /**
  * @typedef {object} Conflict
@@ -123,6 +124,13 @@ const memoryButtonRef = ref(null)
 const current = computed(() => {
   const list = Array.isArray(props.conflicts) ? props.conflicts : []
   return list.length > 0 ? list[0] : null
+})
+
+useOverlayFocus({
+  panelRef,
+  isOpen: () => !!current.value,
+  initialFocusRef: memoryButtonRef,
+  onKeydown
 })
 
 /** 队列里还剩几条（不含当前这条） */
@@ -162,31 +170,23 @@ function handleEscape () {
 }
 
 /**
- * 全局 keydown（与 PromptDialog.vue / QuickSwitcher.vue 同规范）。
+ * 弹层内全局按键：只处理 Escape。
  *
- * 只处理 Escape；Enter 刻意不处理 —— 焦点默认在「保留我的修改」上，浏览器原生
- * 的 Enter → click 已经是最安全的一侧，再补一个全局 Enter 会在焦点落在预览区时
- * 造成「没看清就回车」的误操作。
+ * Enter 刻意不处理 —— 焦点默认在「保留我的修改」上，浏览器原生的 Enter → click
+ * 已经是最安全的一侧；再补一个全局 Enter 会在焦点落在预览区时造成「没看清就回车」
+ * 的误操作。事件由 useOverlayFocus 在捕获阶段接管，同时阻止底层快捷键误触。
  *
  * @param {KeyboardEvent} e 键盘事件
- * @returns {void}
+ * @returns {boolean} 是否已处理
  */
-function handleWindowKeydown (e) {
-  if (!current.value) return
+function onKeydown (e) {
+  if (!current.value) return false
   if (e.key === 'Escape') {
-    e.preventDefault()
-    e.stopPropagation()
     handleEscape()
+    return true
   }
+  return false
 }
-
-onMounted(() => {
-  window.addEventListener('keydown', handleWindowKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleWindowKeydown)
-})
 
 // 队列推进：解决一条之后把焦点落回安全按钮，连续处理多条时不用重新找鼠标
 watch(

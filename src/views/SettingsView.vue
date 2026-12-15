@@ -570,7 +570,7 @@
         @click.self="cancelReset"
       >
         <div 
-          class="w-[440px] rounded-2xl overflow-hidden shadow-2xl"
+          class="w-[440px] max-w-[calc(100vw-2rem)] rounded-2xl overflow-hidden shadow-2xl"
           :style="{ background: 'var(--card-bg)', border: '1px solid var(--card-border)' }"
         >
           <div class="px-6 py-5 text-center">

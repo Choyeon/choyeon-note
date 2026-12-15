@@ -18,6 +18,7 @@
       <div 
         v-if="isElectron"
         class="titlebar-electron h-9 min-h-9 flex items-center justify-between px-3 z-50 select-none"
+        aria-label="窗口标题栏"
         :style="{ 
           background: 'var(--titlebar-bg)',
           backdropFilter: 'blur(var(--titlebar-blur)) saturate(var(--titlebar-saturate))',
@@ -41,6 +42,7 @@
             class="win-ctrl w-10 h-9 flex items-center justify-center cursor-pointer transition-colors"
             @click="minimizeWindow"
             title="最小化"
+            aria-label="最小化窗口"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <rect x="1" y="5.5" width="10" height="1" fill="currentColor" />
@@ -50,6 +52,7 @@
             class="win-ctrl w-10 h-9 flex items-center justify-center cursor-pointer transition-colors"
             @click="maximizeWindow"
             title="最大化"
+            aria-label="最大化窗口"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <rect
@@ -64,6 +67,7 @@
             class="win-ctrl win-ctrl-close w-10 h-9 flex items-center justify-center cursor-pointer transition-colors"
             @click="closeWindow"
             title="关闭"
+            aria-label="关闭窗口"
           >
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path
@@ -101,6 +105,7 @@
           <button
             class="sidebar-rail-btn w-9 h-9 rounded-lg flex items-center justify-center cursor-pointer transition-colors duration-200"
             title="展开侧边栏"
+            aria-label="展开侧边栏"
             @click="appStore.toggleSidebar"
           >
             <PanelRight class="w-4 h-4" :style="{ color: 'var(--color-text-secondary)' }" />

@@ -6,7 +6,7 @@
         class="qs-backdrop"
         @mousedown.self="close"
       >
-        <div class="qs-panel" role="dialog" aria-modal="true" aria-label="快速切换器">
+        <div ref="panelRef" class="qs-panel" role="dialog" aria-modal="true" aria-label="快速切换器">
           <div class="qs-header">
             <BookOpen class="qs-icon" />
             <input
@@ -15,11 +15,10 @@
               class="qs-input"
               type="text"
               placeholder="按标题 / 标签 / 文件夹搜索笔记…  Enter 打开"
-              @keydown.esc.prevent="close"
-              @keydown.down.prevent="moveDown"
-              @keydown.up.prevent="moveUp"
-              @keydown.enter.prevent="openSelected"
-              @keydown.enter.shift.prevent="createAndOpen"
+              @keydown.esc="onInputEscape"
+              @keydown.down="onInputDown"
+              @keydown.up="onInputUp"
+              @keydown.enter="onInputEnter"
             />
             <span class="qs-kbd">{{ switcherHint }}</span>
           </div>
@@ -84,11 +83,12 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useNoteStore } from '@/stores/note'
 import { rankNotes } from '@/composables/useCommands'
+import { isComposingEvent, useOverlayFocus } from '@/composables/useOverlayFocus'
 import { formatBinding } from '@/constants/shortcuts'
 import { formatDate } from '@/utils/format'
 import {
@@ -109,6 +109,13 @@ const query = ref('')
 const selected = ref(0)
 const inputRef = ref(null)
 const listRef = ref(null)
+const panelRef = ref(null)
+useOverlayFocus({
+  panelRef,
+  isOpen: () => appStore.quickSwitcherOpen,
+  initialFocusRef: inputRef,
+  onKeydown
+})
 
 // 角标跟着真实绑定走，避免 Windows 上显示 Mac 的 ⌘ 符号
 const switcherHint = formatBinding(appStore.getBinding('app.quickSwitcher'))
@@ -178,21 +185,43 @@ function scrollSelectedIntoView() {
   const el = listRef.value.querySelector('.qs-item-selected')
   el?.scrollIntoView?.({ block: 'nearest' })
 }
-function onKeydown(e) {
-  if (!appStore.quickSwitcherOpen) return
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'p' || e.key === 'P')) {
-    e.preventDefault()
-    appStore.closeQuickSwitcher()
-    appStore.openCommandPalette()
-  }
+function onInputEscape(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  close()
+}
+function onInputDown(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  moveDown()
+}
+function onInputUp(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  moveUp()
+}
+function onInputEnter(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  if (e.shiftKey) createAndOpen()
+  else openSelected()
 }
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+// 弹层内全局按键（捕获阶段先于 App 级快捷键）：
+// Esc 关闭；Ctrl/Cmd+Shift+P 切到命令面板。
+function onKeydown(e) {
+  if (!appStore.quickSwitcherOpen) return false
+  if (e.key === 'Escape') {
+    close()
+    return true
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'p' || e.key === 'P')) {
+    appStore.closeQuickSwitcher()
+    appStore.openCommandPalette()
+    return true
+  }
+  return false
+}
 </script>
 
 <style scoped>

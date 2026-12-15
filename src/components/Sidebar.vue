@@ -47,13 +47,22 @@
         <span class="text-[11px] font-semibold uppercase tracking-wider" :style="{ color: 'var(--color-text-tertiary)' }">视图</span>
       </div>
 
-      <div 
-        v-for="item in viewItems" 
+      <RouterLink
+        v-for="item in viewItems"
         :key="item.id"
-        class="nav-item flex items-center gap-2 h-9 px-2 mt-0.5 rounded-md cursor-pointer transition-colors relative"
-        :class="{ 'is-active': isActiveRoute(item.route) }"
-        @click="$router.push(item.route)"
+        :to="item.route"
+        custom
+        v-slot="{ navigate }"
       >
+        <a
+          :href="item.route"
+          class="nav-item flex items-center gap-2 h-9 px-2 mt-0.5 rounded-md cursor-pointer transition-colors relative"
+          :class="{ 'is-active': isActiveRoute(item.route) }"
+          role="link"
+          tabindex="0"
+          :aria-current="isActiveRoute(item.route) ? 'page' : undefined"
+          @click="navigate"
+        >
         <component 
           :is="item.icon" 
           class="w-4 h-4 flex-shrink-0 transition-colors" 
@@ -63,7 +72,8 @@
           class="text-[13px] font-medium flex-1 whitespace-nowrap transition-colors"
           :style="{ color: isActiveRoute(item.route) ? 'var(--color-primary)' : 'var(--color-text-secondary)' }"
         >{{ item.label }}</span>
-      </div>
+        </a>
+      </RouterLink>
 
       <div class="sidebar-section-title mt-4 px-2 mb-1 flex items-center justify-between">
         <span class="text-[11px] font-semibold uppercase tracking-wider" :style="{ color: 'var(--color-text-tertiary)' }">文件</span>
@@ -92,6 +102,8 @@
         <div 
           class="root-folder-row flex items-center gap-1.5 h-8 px-2 rounded-md cursor-pointer transition-colors hover:bg-[var(--color-surface-hover)] relative" 
           :class="{ 'is-drop-target': rootDrop, 'is-active': !noteStore.selectedFolder }"
+          role="button"
+          :aria-pressed="!noteStore.selectedFolder"
           tabindex="0"
           @keydown.enter.prevent="selectRootFolder"
           @keydown.space.prevent="selectRootFolder"
@@ -121,9 +133,13 @@
             :key="note.id"
             class="tree-note group flex items-center gap-1.5 h-8 px-2 pr-2 rounded-md cursor-pointer transition-colors duration-150 hover:bg-[var(--color-surface-hover)] relative"
             :class="{ 'is-selected': noteStore.currentNoteId === note.id }"
+            role="button"
+            :aria-current="noteStore.currentNoteId === note.id ? 'page' : undefined"
             :style="{ paddingLeft: '32px' }"
             draggable="true"
             @click="openNote(note.id)"
+            @keydown.enter.prevent="openNote(note.id)"
+            @keydown.space.prevent="openNote(note.id)"
             @dblclick.stop="startRenameRootNote(note.id)"
             tabindex="0"
             @keydown="onRowContextKey($event, 'note', note.id)"

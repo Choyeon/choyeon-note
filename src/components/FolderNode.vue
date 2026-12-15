@@ -12,6 +12,9 @@
         'is-drop-target': dropState.kind === 'folder' && dropState.path === folder.path
       }"
       :style="{ paddingLeft: `${indentPx}px` }"
+      role="button"
+      :aria-expanded="hasChildren ? isExpanded : undefined"
+      :aria-current="isSelected ? 'location' : undefined"
       draggable="true"
       tabindex="0"
       @keydown.enter.prevent="onFolderClick"
@@ -135,6 +138,8 @@
               'is-drop-target': dropState.kind === 'note' && dropState.path === note.id
             }"
             :style="{ paddingLeft: `${indentPx + 40}px` }"
+            role="button"
+            :aria-current="currentNoteId === note.id ? 'page' : undefined"
             draggable="true"
             tabindex="0"
             @keydown.enter.prevent="$emit('open-note', note.id)"

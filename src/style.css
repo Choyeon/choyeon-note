@@ -1460,6 +1460,27 @@ a:focus-visible,
   position: relative;
 }
 
+.settings-row > :first-child {
+  min-width: 0;
+}
+
+.settings-row > :last-child {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .settings-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .settings-row > :last-child {
+    margin-left: auto;
+    max-width: 100%;
+  }
+}
+
 .settings-row + .settings-row {
   border-top: 1px solid var(--color-border-light);
 }

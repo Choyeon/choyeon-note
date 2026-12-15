@@ -7,6 +7,7 @@
         @mousedown.self="onBackdropClick"
       >
         <div
+          ref="panelRef"
           class="command-palette-panel"
           role="dialog"
           aria-modal="true"
@@ -21,11 +22,10 @@
               class="cp-input"
               type="text"
               :placeholder="'输入命令…  （Esc 关闭 / ↑↓ 选择 / Enter 执行）'"
-              @keydown.esc.prevent="close"
-              @keydown.down.prevent="moveDown"
-              @keydown.up.prevent="moveUp"
-              @keydown.enter.prevent="runSelected"
-              @keydown.tab.prevent
+              @keydown.esc="onInputEscape"
+              @keydown.down="onInputDown"
+              @keydown.up="onInputUp"
+              @keydown.enter="onInputEnter"
             />
             <span class="cp-kbd">{{ paletteHint }}</span>
           </div>
@@ -82,7 +82,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useNoteStore } from '@/stores/note'
@@ -98,6 +98,7 @@ import {
 import { formatBinding } from '@/constants/shortcuts'
 import { createLogger } from '@/utils/logger'
 import { LOG_MODULES } from '@/constants/logging'
+import { isComposingEvent, useOverlayFocus } from '@/composables/useOverlayFocus'
 
 const appStore = useAppStore()
 const noteStore = useNoteStore()
@@ -113,6 +114,13 @@ const query = ref('')
 const selected = ref(0)
 const inputRef = ref(null)
 const listRef = ref(null)
+const panelRef = ref(null)
+useOverlayFocus({
+  panelRef,
+  isOpen: () => appStore.commandPaletteOpen,
+  initialFocusRef: inputRef,
+  onKeydown
+})
 
 // 角标跟着真实绑定走：用户改了快捷键、或换到 macOS，这里都会同步
 const paletteHint = formatBinding(appStore.getBinding('app.commandPalette'))
@@ -240,23 +248,46 @@ function scrollSelectedIntoView() {
   el?.scrollIntoView?.({ block: 'nearest' })
 }
 
-// 全局快捷键：Ctrl/Cmd+Shift+P → 这里会有 App.vue 监听，但模态打开时也拦截 Esc
-function onKeydown(e) {
-  if (!appStore.commandPaletteOpen) return
-  // Ctrl/Cmd+O 跳转至快速切换器
-  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'o' || e.key === 'O')) {
-    e.preventDefault()
-    appStore.closeCommandPalette()
-    appStore.openQuickSwitcher()
-  }
+/**
+ * 输入框级按键：输入法组合输入期间（选词、确认候选）一律放行，
+ * 避免回车直接执行命令、方向键跑出候选列表。
+ */
+function onInputEscape(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  close()
+}
+function onInputDown(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  moveDown()
+}
+function onInputUp(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  moveUp()
+}
+function onInputEnter(e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  runSelected()
 }
 
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+// 弹层内全局按键（捕获阶段先于 App 级快捷键）：
+// Esc 关闭；Ctrl/Cmd+O 切到快速切换器。
+function onKeydown(e) {
+  if (!appStore.commandPaletteOpen) return false
+  if (e.key === 'Escape') {
+    close()
+    return true
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'o' || e.key === 'O')) {
+    appStore.closeCommandPalette()
+    appStore.openQuickSwitcher()
+    return true
+  }
+  return false
+}
 </script>
 
 <style scoped>

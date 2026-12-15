@@ -43,8 +43,8 @@
             class="pd-input"
             type="text"
             :placeholder="props.placeholder"
-            @keydown.enter.prevent="onConfirm"
-            @keydown.esc.prevent="onCancel"
+            @keydown.enter="onInputEnter"
+            @keydown.esc="onInputEscape"
           />
 
           <div class="pd-actions">
@@ -79,8 +79,9 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { AlertTriangle, HelpCircle, PencilLine } from 'lucide-vue-next'
+import { isComposingEvent, useOverlayFocus } from '@/composables/useOverlayFocus'
 
 const props = defineProps({
   /** 对话框模式：prompt 输入 / alert 提示 / confirm 确认 */
@@ -107,6 +108,7 @@ const emit = defineEmits(['confirm', 'cancel'])
 const uid = `pd-${Math.random().toString(36).slice(2, 10)}`
 const titleId = `${uid}-title`
 
+const panelRef = ref(null)
 const inputRef = ref(null)
 const cancelButtonRef = ref(null)
 const confirmButtonRef = ref(null)
@@ -132,34 +134,55 @@ const confirmLabel = computed(() => {
 const settled = ref(false)
 
 /**
- * keydown 监听统一在 window 上注册（和 QuickSwitcher.vue 的规范一致），
- * 组件销毁时必须移除，否则 Sidebar 卸载后会持续吃掉全局 Escape。
+ * 初始焦点：
+ * - prompt：输入框（聚焦并全选默认值，可直接覆写）；
+ * - 危险操作：优先落「取消」，避免手滑回车直接删数据；
+ * - 其余：确认按钮。
  */
-function handleWindowKeydown (e) {
-  if (settled.value) return
+const initialFocusRef = computed(() => {
+  if (isPrompt.value) return inputRef.value
+  return props.danger ? cancelButtonRef.value : confirmButtonRef.value
+})
+
+useOverlayFocus({
+  panelRef,
+  initialFocusRef,
+  onKeydown,
+  onFocused: (target) => {
+    if (isPrompt.value && target === inputRef.value) target.select?.()
+  }
+})
+
+function onKeydown (e) {
+  if (settled.value) return false
   if (e.key === 'Escape') {
-    e.preventDefault()
-    e.stopPropagation()
     onCancel()
-    return
+    return true
   }
   if (e.key === 'Enter' && isPrompt.value) {
-    // 输入框自身也有 @keydown.enter，这里兜住焦点不在输入框的情况
-    const active = document.activeElement
-    if (active === inputRef.value) return
-    e.preventDefault()
+    // 输入框自身有 @keydown.enter；这里兜住焦点不在输入框的情况
+    if (document.activeElement === inputRef.value) return false
     onConfirm()
+    return true
   }
+  return false
 }
 
-function removeKeydownListener () {
-  window.removeEventListener('keydown', handleWindowKeydown)
+/** 输入法组合输入期间不确认、不取消：回车用于选词，Esc 用于取消候选。 */
+function onInputEnter (e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  onConfirm()
+}
+function onInputEscape (e) {
+  if (isComposingEvent(e)) return
+  e.preventDefault()
+  onCancel()
 }
 
 function onConfirm () {
   if (settled.value) return
   settled.value = true
-  removeKeydownListener()
   // prompt 返回输入内容（可能为 ''，由调用方判断是否放弃）；
   // alert / confirm 统一返回 true，调用方按 falsy 判断即可。
   emit('confirm', isPrompt.value ? inputValue.value : true)
@@ -168,28 +191,8 @@ function onConfirm () {
 function onCancel () {
   if (settled.value) return
   settled.value = true
-  removeKeydownListener()
   emit('cancel')
 }
-
-onMounted(async () => {
-  window.addEventListener('keydown', handleWindowKeydown)
-  await nextTick()
-  if (isPrompt.value) {
-    // prompt：聚焦并全选默认值，用户可以直接覆写
-    inputRef.value?.focus?.()
-    inputRef.value?.select?.()
-    return
-  }
-  // 非 prompt：把焦点落到按钮上，这样 Enter 走浏览器原生 click 就是"确认"，
-  // 危险操作优先落取消键，避免手滑回车直接删掉数据。
-  const target = props.danger ? cancelButtonRef.value : confirmButtonRef.value
-  target?.focus?.()
-})
-
-onUnmounted(() => {
-  removeKeydownListener()
-})
 </script>
 
 <style scoped>

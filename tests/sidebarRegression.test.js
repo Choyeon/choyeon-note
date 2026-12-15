@@ -70,6 +70,12 @@ async function mountSidebar () {
     routes: [
       { path: '/', component: { template: '<div />' } },
       { path: '/search', component: { template: '<div />' } },
+      { path: '/notes', component: { template: '<div />' } },
+      { path: '/calendar', component: { template: '<div />' } },
+      { path: '/graph', component: { template: '<div />' } },
+      { path: '/tags', component: { template: '<div />' } },
+      { path: '/vault', component: { template: '<div />' } },
+      { path: '/trash', component: { template: '<div />' } },
       { path: '/editor/:id', component: { template: '<div />' } }
     ]
   })
@@ -78,6 +84,7 @@ async function mountSidebar () {
 
   const noteStore = useNoteStore()
   noteStore.notes.length = 0
+  noteStore.selectedFolder = ''
   noteStore.notes.push(makeNote('n1', '根级笔记一'))
 
   app = createApp(Sidebar)
@@ -321,6 +328,27 @@ describe('侧边栏 · 收起态窄栏在关闭毛玻璃时不塌（源文本）
   })
 })
 
+describe('侧边栏 · 键盘与读屏导航（真挂载）', () => {
+  it('视图导航、根目录与笔记行都有明确语义，Enter 和 Space 可触发同一操作', async () => {
+    const { noteStore } = await mountSidebar()
+    const nav = host.querySelector('.nav-item')
+    const root = host.querySelector('.root-folder-row')
+    const note = host.querySelector('.tree-note')
+
+    expect(nav.getAttribute('role')).toBe('link')
+    expect(nav.getAttribute('tabindex')).toBe('0')
+    expect(root.getAttribute('role')).toBe('button')
+    expect(root.getAttribute('aria-pressed')).toBe('true')
+    expect(note.getAttribute('role')).toBe('button')
+    expect(note.getAttribute('aria-current')).toBeNull()
+
+    note.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await flush()
+    expect(noteStore.currentNoteId).toBe('n1')
+    expect(host.querySelector('.tree-note').getAttribute('aria-current')).toBe('page')
+  })
+})
+
 describe('侧边栏 · 文件夹单击即展开（真挂载）', () => {
   /**
    * 回归的是「动作只走一条通道」：
@@ -336,16 +364,19 @@ describe('侧边栏 · 文件夹单击即展开（真挂载）', () => {
     expect(noteStore.expandedFolders, '初始不该展开').not.toContain('工作')
     const row = host.querySelector('.folder-row')
     expect(row, '应渲染出「工作」文件夹行').toBeTruthy()
+    expect(row.getAttribute('role')).toBe('button')
+    expect(row.getAttribute('aria-expanded')).toBe('false')
 
-    row.click()
+    row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await nextTick()
     expect(noteStore.selectedFolder).toBe('工作')
-    expect(noteStore.expandedFolders, '单击一次就该展开').toContain('工作')
+    expect(noteStore.expandedFolders, '按 Enter 一次就该展开').toContain('工作')
     expect(host.querySelectorAll('.note-row').length, '展开后子笔记应出现在 DOM 里').toBe(1)
+    expect(host.querySelector('.folder-row').getAttribute('aria-expanded')).toBe('true')
 
-    row.click()
+    host.querySelector('.folder-row').dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
     await nextTick()
-    expect(noteStore.expandedFolders, '再点一次应折叠').not.toContain('工作')
+    expect(noteStore.expandedFolders, '按 Space 应折叠').not.toContain('工作')
   })
 })
 

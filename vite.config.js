@@ -2,27 +2,22 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
+// Windows 下进程 cwd / 懒加载解析可能拿到小写盘符（c:\...），而静态模块路径是
+// 大写盘符（C:/...）。同一模块以两个大小写不同的 ID 进入打包图时会被打包两份
+// （pinia 的 activePinia 随之分裂 → 打包版启动即白屏）。统一把盘符固定为大写。
+const upperDrive = (p) => p.replace(/^[a-z]:/, (m) => m.toUpperCase())
+const ROOT = upperDrive(fileURLToPath(new URL('.', import.meta.url)))
+const SRC = upperDrive(fileURLToPath(new URL('./src', import.meta.url)))
+
 export default defineConfig({
+  root: ROOT,
   plugins: [vue()],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': SRC
     }
   },
   base: './',
-  build: {
-    rollupOptions: {
-      output: {
-        // 把框架运行时单独切出来：入口 chunk 只保留应用代码，
-        // 既降低首屏解析量，也让升级依赖时不必重下整包。
-        advancedChunks: {
-          groups: [
-            { name: 'vue-vendor', test: /[\\/]node_modules[\\/](vue|@vue|pinia|vue-router)[\\/]/ }
-          ]
-        }
-      }
-    }
-  },
   server: {
     port: 5176,
     strictPort: true
